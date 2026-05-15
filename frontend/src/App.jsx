@@ -1,35 +1,46 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
 
-function App() {
-  const [count, setCount] = useState(0)
+import { useState } from 'react';
+import Navbar from './components/Navbar';
+import Hero from './components/Hero';
+import FeatureGrid from './components/FeatureGrid';
+import ProductShowcase from './components/ProductShowcase';
+import Pricing from './components/Pricing';
+import Footer from './components/Footer';
+import Login from './components/Login';
+import SignUp from './components/SignUp';
+import Stats from './components/Stats';
+import Testimonials from './components/Testimonials';
+import FinalCTA from './components/FinalCTA';
+
+export default function App() {
+  const [view, setView] = useState('home');
+
+  if (view === 'login') {
+    return <Login onBack={() => setView('home')} onSignUp={() => setView('signup')} />;
+  }
+
+  if (view === 'signup') {
+    return <SignUp onBack={() => setView('home')} onLogin={() => setView('login')} />;
+  }
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div className="min-h-screen bg-bg-base overflow-x-hidden selection:bg-brand-primary/30 selection:text-white">
+      <Navbar onLogin={() => setView('login')} onSignUp={() => setView('signup')} />
+      <main>
+        <Hero onGetStarted={() => setView('signup')} />
+        <Stats />
+        <FeatureGrid />
+        <ProductShowcase />
+        <Testimonials />
+        <Pricing onSelectPlan={() => setView('signup')} />
+        <FinalCTA onGetStarted={() => setView('signup')} />
+      </main>
+      <Footer />
+    </div>
+  );
 }
 
-export default App
