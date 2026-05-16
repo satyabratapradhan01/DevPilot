@@ -11,6 +11,7 @@ import ProductShowcase from './components/ProductShowcase';
 import Pricing from './components/Pricing';
 import Footer from './components/Footer';
 import Login from './components/Login';
+import ForgotPassword from './components/ForgotPassword';
 import SignUp from './components/SignUp';
 import Stats from './components/Stats';
 import Testimonials from './components/Testimonials';
@@ -20,7 +21,17 @@ export default function App() {
   const [view, setView] = useState('home');
 
   if (view === 'login') {
-    return <Login onBack={() => setView('home')} onSignUp={() => setView('signup')} />;
+    return (
+      <Login
+        onBack={() => setView('home')}
+        onSignUp={() => setView('signup')}
+        onForgot={() => setView('forgot')}
+      />
+    );
+  }
+
+  if (view === 'forgot') {
+    return <ForgotPassword onBack={() => setView('login')} />;
   }
 
   if (view === 'signup') {

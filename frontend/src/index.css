@@ -46,3 +46,22 @@
   @apply border border-white/10 rounded-full px-4 py-2 hover:bg-white/5 transition-colors;
 }
 
+.signup-input {
+  color: #f8fafc;
+  caret-color: #f8fafc;
+}
+
+.signup-input::placeholder {
+  color: #64748b;
+}
+
+.signup-input:-webkit-autofill,
+.signup-input:-webkit-autofill:hover,
+.signup-input:-webkit-autofill:focus,
+.signup-input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f8fafc;
+  box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.05) inset;
+  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.05) inset;
+  transition: background-color 9999s ease-out 0s;
+}
+

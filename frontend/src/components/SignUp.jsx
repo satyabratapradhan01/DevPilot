@@ -1,5 +1,7 @@
 import { motion } from 'motion/react';
-import { Mail, User, Github, Chrome, ArrowLeft, Zap, Sparkles } from 'lucide-react';
+import { Mail, User, Lock, ArrowLeft, Zap, Sparkles } from 'lucide-react';
+import { FcGoogle } from 'react-icons/fc';
+import { FaGithub } from 'react-icons/fa';
 
 export default function SignUp({ onBack, onLogin }) {
   return (
@@ -31,11 +33,11 @@ export default function SignUp({ onBack, onLogin }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
             <button className="flex items-center justify-center gap-3 py-3 border border-white/5 rounded-2xl hover:bg-white/5 transition-all font-medium">
-              <Github className="w-5 h-5" />
+              <FaGithub className="w-5 h-5" />
               GitHub
             </button>
             <button className="flex items-center justify-center gap-3 py-3 border border-white/5 rounded-2xl hover:bg-white/5 transition-all font-medium">
-              <Chrome className="w-5 h-5" />
+              <FcGoogle className="w-5 h-5" />
               Google
             </button>
           </div>
@@ -46,27 +48,19 @@ export default function SignUp({ onBack, onLogin }) {
           </div>
 
           <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">Full Name</label>
-                <div className="relative">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
-                  <input 
-                    type="text" 
-                    placeholder="John Doe"
-                    className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
-                  />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">Company</label>
+            <div className="space-y-2">
+              <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">Full Name</label>
+              <div className="relative">
+                <User className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
                 <input 
                   type="text" 
-                  placeholder="Optional"
-                  className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
+                  placeholder="John Doe"
+                  className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
                 />
               </div>
             </div>
+
+            
             
             <div className="space-y-2">
               <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">Email Address</label>
@@ -75,7 +69,21 @@ export default function SignUp({ onBack, onLogin }) {
                 <input 
                   type="email" 
                   placeholder="name@company.com"
-                  className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
+                  className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
+                />
+              </div>
+            </div>
+
+            
+
+            <div className="space-y-2">
+              <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">Password</label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                <input 
+                  type="password" 
+                  placeholder="••••••••"
+                  className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
                 />
               </div>
             </div>

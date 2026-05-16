@@ -1,7 +1,9 @@
 import { motion } from 'motion/react';
-import { Mail, Lock, Github, Chrome, ArrowLeft, Zap } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, Zap } from 'lucide-react';
+import { FcGoogle } from 'react-icons/fc';
+import { FaGithub } from 'react-icons/fa';
 
-export default function Login({ onBack, onSignUp }) {
+export default function Login({ onBack, onSignUp, onForgot }) {
   return (
     <div className="min-h-screen grid-bg flex items-center justify-center p-6">
       <motion.div
@@ -28,11 +30,11 @@ export default function Login({ onBack, onSignUp }) {
 
           <div className="space-y-4 mb-8">
             <button className="w-full flex items-center justify-center gap-3 py-3 border border-white/5 rounded-2xl hover:bg-white/5 transition-all font-medium">
-              <Github className="w-5 h-5" />
+              <FaGithub className="w-5 h-5" />
               Continue with GitHub
             </button>
             <button className="w-full flex items-center justify-center gap-3 py-3 border border-white/5 rounded-2xl hover:bg-white/5 transition-all font-medium">
-              <Chrome className="w-5 h-5" />
+              <FcGoogle  className="w-5 h-5" />
               Continue with Google
             </button>
           </div>
@@ -50,7 +52,7 @@ export default function Login({ onBack, onSignUp }) {
                 <input 
                   type="email" 
                   placeholder="name@company.com"
-                  className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
+                  className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
                 />
               </div>
             </div>
@@ -61,9 +63,16 @@ export default function Login({ onBack, onSignUp }) {
                 <input 
                   type="password" 
                   placeholder="••••••••"
-                  className="w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
+                  className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
                 />
               </div>
+              <button
+                type="button"
+                onClick={onForgot}
+                className="ml-auto block text-xs text-slate-500 hover:text-white transition-colors"
+              >
+                Forgot password?
+              </button>
             </div>
 
             <button className="w-full py-4 bg-white text-slate-950 font-bold rounded-2xl hover:bg-slate-200 transition-all shadow-xl shadow-white/10 mt-4">
