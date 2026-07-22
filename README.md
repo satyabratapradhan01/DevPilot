@@ -1,4 +1,4 @@
-﻿<h1 align="center">
+<h1 align="center">
   <br>
   ⚡ DevPilot
   <br>
@@ -410,12 +410,4 @@ This project is open source and available under the [MIT License](LICENSE).
 
 ---
 
-## 👤 Author
-
-**Satya Brata Pradhan**
-
-- GitHub: [@satyabratapradhan01](https://github.com/satyabratapradhan01)
-
----
-
-<p align="center">Made with ❤️ and ⚡ by Satya Brata Pradhan</p>
+<p align="center">Made with ❤️ and ⚡ by Satyabrata Pradhan</p>
