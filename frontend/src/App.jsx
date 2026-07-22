@@ -6,7 +6,7 @@ import Login from './components/Login'
 import SignUp from './components/SignUp'
 import ForgotPassword from "./components/ForgotPassword";
 import Dashboard from "./components/Dashboard";
-import Editor from "./components/Editor";
+import Builder from "./pages/Builder";
 
 const App = () => {
   return (
@@ -21,7 +21,7 @@ const App = () => {
 
       <Route path="/dashboard" element={<Dashboard />} />
 
-      <Route path="/editor" element={<Editor />} />
+      <Route path="/editor" element={<Builder />} />
     </Routes>
   )
 }

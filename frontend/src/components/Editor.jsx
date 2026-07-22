@@ -14,32 +14,404 @@ import {
   Clock,
   Maximize2,
   Terminal,
-  FolderTree
+  FolderTree,
+  File,
+  ChevronRight,
+  ChevronDown,
+  Loader2
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import Editor from '@monaco-editor/react';
+import axios from 'axios';
+import { useContext } from 'react';
 
-export default function Editor({ prompt, onBack }) {
-  const [messages, setMessages] = useState([
-    { role: 'user', content: prompt || 'Build a modern legal dashboard with dark mode.' }
-  ]);
-  const [activeTab, setActiveTab] = useState('preview');
-  const [isGenerating, setIsGenerating] = useState(true);
-  const [showChat, setShowChat] = useState(true);
+import { ApiContext } from '../context/ApiContext';
+import { parseXml, StepType } from '../utils/parseXml';
+import { useWebContainer } from '../hooks/useWebContainer';
 
-  // Mock plan steps
-  const steps = [
-    { label: 'Scaffold Vite + React project', status: 'completed' },
-    { label: 'Set up Tailwind CSS configuration', status: 'completed' },
-    { label: 'Implement UI components and layout', status: 'working' },
-    { label: 'Integrate dynamic data hooks', status: 'pending' },
-    { label: 'Run build to verify', status: 'pending' },
-  ];
+// ─── File Tree Node ──────────────────────────────────────────────
+function FileNode({ item, depth, onFileClick, selectedPath }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const handleClick = () => {
+    if (item.type === 'folder') {
+      setIsExpanded(!isExpanded);
+    } else {
+      onFileClick(item);
+    }
+  };
+
+  const isSelected = item.type === 'file' && item.path === selectedPath;
+
+  return (
+    <div className="select-none">
+      <div
+        className={`flex items-center gap-2 py-1.5 px-2 rounded-lg cursor-pointer transition-colors ${
+          isSelected
+            ? 'bg-brand-primary/10 text-brand-primary'
+            : 'text-slate-500 hover:bg-white/5 hover:text-slate-300'
+        }`}
+        style={{ paddingLeft: `${depth * 1}rem` }}
+        onClick={handleClick}
+      >
+        {item.type === 'folder' && (
+          <span className="text-slate-600">
+            {isExpanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
+          </span>
+        )}
+        {item.type === 'folder' ? (
+          <FolderTree className="w-3.5 h-3.5 text-brand-secondary" />
+        ) : (
+          <Code2 className="w-3.5 h-3.5" />
+        )}
+        <span className="text-xs font-medium truncate">{item.name}</span>
+      </div>
+      {item.type === 'folder' && isExpanded && item.children && (
+        <div>
+          {item.children.map((child, index) => (
+            <FileNode
+              key={`${child.path}-${index}`}
+              item={child}
+              depth={depth + 1}
+              onFileClick={onFileClick}
+              selectedPath={selectedPath}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Preview Frame ───────────────────────────────────────────────
+function PreviewFrame({ webContainer, files }) {
+  const [url, setUrl] = useState('');
+  const [status, setStatus] = useState('Booting WebContainer...');
 
   useEffect(() => {
-    // Simulate generation completion
-    const timer = setTimeout(() => setIsGenerating(false), 5000);
-    return () => clearTimeout(timer);
+    if (!webContainer || files.length === 0) return;
+
+    let cancelled = false;
+
+    async function run() {
+      try {
+        setStatus('Installing dependencies...');
+        const installProcess = await webContainer.spawn('npm', ['install']);
+
+        installProcess.output.pipeTo(
+          new WritableStream({
+            write(data) {
+              console.log('[npm install]', data);
+            },
+          })
+        );
+
+        await installProcess.exit;
+
+        if (cancelled) return;
+
+        setStatus('Starting dev server...');
+        await webContainer.spawn('npm', ['run', 'dev']);
+
+        webContainer.on('server-ready', (port, serverUrl) => {
+          if (!cancelled) {
+            console.log(`Server ready at ${serverUrl}:${port}`);
+            setUrl(serverUrl);
+            setStatus('');
+          }
+        });
+      } catch (err) {
+        console.error('WebContainer error:', err);
+        if (!cancelled) {
+          setStatus(`Error: ${err.message}`);
+        }
+      }
+    }
+
+    run();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [webContainer]);
+
+  if (!url) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-12">
+        <div className="w-full h-full glass rounded-3xl flex flex-col items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-6">
+            <Loader2 className="text-brand-primary animate-spin" size={32} />
+          </div>
+          <div className="text-lg font-bold text-white/40">{status}</div>
+          <div className="mt-4 text-xs font-mono text-white/10 uppercase tracking-[0.3em]">
+            WebContainer Runtime
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex-1 flex flex-col">
+      <div className="p-2 px-4 flex items-center justify-between text-[10px] font-mono text-slate-600 bg-black/20">
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-brand-accent" />
+            Live Preview
+          </span>
+          <div className="h-3 w-px bg-white/5" />
+          <span className="opacity-40">{url}</span>
+        </div>
+      </div>
+      <iframe
+        src={url}
+        className="flex-1 w-full border-0 bg-white rounded-b-lg"
+        title="Preview"
+      />
+    </div>
+  );
+}
+
+// ─── Main Editor Page ────────────────────────────────────────────
+export default function EditorPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { backendUrl } = useContext(ApiContext);
+  const webcontainer = useWebContainer();
+
+  // Data from Dashboard navigation
+  const {
+    prompt = '',
+    uiPrompts = [],
+    chatResponse = '',
+    llmMessages: initialLlmMessages = [],
+  } = location.state || {};
+
+  const [steps, setSteps] = useState([]);
+  const [files, setFiles] = useState([]);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [activeTab, setActiveTab] = useState('preview');
+  const [showChat, setShowChat] = useState(true);
+
+  // Follow-up chat state
+  const [userPrompt, setUserPrompt] = useState('');
+  const [llmMessages, setLlmMessages] = useState(initialLlmMessages);
+  const [loading, setLoading] = useState(false);
+  const [chatHistory, setChatHistory] = useState([
+    { role: 'user', content: prompt },
+  ]);
+
+  // ── Parse initial steps ──────────────────────────────────────
+  useEffect(() => {
+    const initialSteps = [];
+
+    // Parse the uiPrompts (base template files)
+    if (uiPrompts[0]) {
+      const templateSteps = parseXml(uiPrompts[0]);
+      initialSteps.push(
+        ...templateSteps.map((s) => ({ ...s, status: 'pending' }))
+      );
+    }
+
+    // Parse the chat response (AI-generated files)
+    if (chatResponse) {
+      const chatSteps = parseXml(chatResponse);
+      // Offset IDs so they don't collide with template steps
+      const offset = initialSteps.length;
+      initialSteps.push(
+        ...chatSteps.map((s) => ({
+          ...s,
+          id: s.id + offset,
+          status: 'pending',
+        }))
+      );
+    }
+
+    setSteps(initialSteps);
   }, []);
+
+  // ── Build file tree from steps ───────────────────────────────
+  useEffect(() => {
+    let originalFiles = [...files];
+    let updateHappened = false;
+
+    steps
+      .filter(({ status }) => status === 'pending')
+      .forEach((step) => {
+        updateHappened = true;
+
+        if (step?.type === StepType.CreateFile) {
+          let parsedPath = step.path?.split('/') ?? [];
+          let currentFileStructure = [...originalFiles];
+          let finalAnswerRef = currentFileStructure;
+          let currentFolder = '';
+
+          while (parsedPath.length) {
+            currentFolder = `${currentFolder}/${parsedPath[0]}`;
+            let currentFolderName = parsedPath[0];
+            parsedPath = parsedPath.slice(1);
+
+            if (!parsedPath.length) {
+              // Final file
+              let file = currentFileStructure.find(
+                (x) => x.path === currentFolder
+              );
+              if (!file) {
+                currentFileStructure.push({
+                  name: currentFolderName,
+                  type: 'file',
+                  path: currentFolder,
+                  content: step.code,
+                });
+              } else {
+                file.content = step.code;
+              }
+            } else {
+              // In a folder
+              let folder = currentFileStructure.find(
+                (x) => x.path === currentFolder
+              );
+              if (!folder) {
+                currentFileStructure.push({
+                  name: currentFolderName,
+                  type: 'folder',
+                  path: currentFolder,
+                  children: [],
+                });
+              }
+              currentFileStructure = currentFileStructure.find(
+                (x) => x.path === currentFolder
+              ).children;
+            }
+          }
+          originalFiles = finalAnswerRef;
+        }
+      });
+
+    if (updateHappened) {
+      setFiles(originalFiles);
+      setSteps((prev) =>
+        prev.map((s) => ({
+          ...s,
+          status: 'completed',
+        }))
+      );
+    }
+  }, [steps]);
+
+  // ── Mount files into WebContainer ────────────────────────────
+  useEffect(() => {
+    if (!webcontainer || files.length === 0) return;
+
+    const createMountStructure = (fileItems) => {
+      const mountStructure = {};
+
+      const processFile = (file, isRootFolder) => {
+        if (file.type === 'folder') {
+          mountStructure[file.name] = {
+            directory: file.children
+              ? Object.fromEntries(
+                  file.children.map((child) => [
+                    child.name,
+                    processFile(child, false),
+                  ])
+                )
+              : {},
+          };
+        } else if (file.type === 'file') {
+          if (isRootFolder) {
+            mountStructure[file.name] = {
+              file: { contents: file.content || '' },
+            };
+          } else {
+            return {
+              file: { contents: file.content || '' },
+            };
+          }
+        }
+        return mountStructure[file.name];
+      };
+
+      fileItems.forEach((file) => processFile(file, true));
+      return mountStructure;
+    };
+
+    const mountStructure = createMountStructure(files);
+    console.log('Mounting files:', mountStructure);
+    webcontainer.mount(mountStructure);
+  }, [files, webcontainer]);
+
+  // ── Follow-up chat handler ───────────────────────────────────
+  const handleFollowUpChat = async () => {
+    if (!userPrompt.trim() || loading) return;
+
+    const newMessage = { role: 'user', content: userPrompt };
+
+    setChatHistory((prev) => [...prev, newMessage]);
+    setLlmMessages((prev) => [...prev, newMessage]);
+    setUserPrompt('');
+    setLoading(true);
+
+    try {
+      const stepsResponse = await axios.post(`${backendUrl}/chat`, {
+        messages: [...llmMessages, newMessage],
+      });
+
+      const assistantMessage = {
+        role: 'assistant',
+        content: stepsResponse.data.response,
+      };
+
+      setLlmMessages((prev) => [...prev, assistantMessage]);
+      setChatHistory((prev) => [
+        ...prev,
+        { role: 'assistant', content: 'Changes applied ✓' },
+      ]);
+
+      // Parse and add new steps
+      const newSteps = parseXml(stepsResponse.data.response);
+      const offset = steps.length;
+      setSteps((prev) => [
+        ...prev,
+        ...newSteps.map((s) => ({
+          ...s,
+          id: s.id + offset,
+          status: 'pending',
+        })),
+      ]);
+    } catch (err) {
+      console.error('Chat error:', err);
+      setChatHistory((prev) => [
+        ...prev,
+        { role: 'assistant', content: '❌ Error generating response. Try again.' },
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ── Detect language from file extension ──────────────────────
+  const getLanguage = (filename) => {
+    if (!filename) return 'plaintext';
+    const ext = filename.split('.').pop().toLowerCase();
+    const map = {
+      js: 'javascript',
+      jsx: 'javascript',
+      ts: 'typescript',
+      tsx: 'typescript',
+      css: 'css',
+      html: 'html',
+      json: 'json',
+      md: 'markdown',
+      py: 'python',
+    };
+    return map[ext] || 'plaintext';
+  };
+
+  // Count completed/total steps
+  const completedSteps = steps.filter((s) => s.status === 'completed').length;
+  const totalSteps = steps.length;
 
   return (
     <div className="flex flex-col h-screen bg-[#070707] text-slate-400 overflow-hidden font-sans">
@@ -48,7 +420,7 @@ export default function Editor({ prompt, onBack }) {
         <div className="flex items-center gap-4 lg:gap-12">
           <div className="flex items-center gap-2 md:gap-4">
             <button 
-              onClick={onBack}
+              onClick={() => navigate('/dashboard')}
               className="p-1.5 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -58,7 +430,7 @@ export default function Editor({ prompt, onBack }) {
                 <span className="text-brand-primary text-[10px] font-black italic">DP</span>
               </div>
               <div className="hidden sm:flex items-center gap-2">
-                 <span className="text-white font-bold text-sm truncate max-w-[100px] md:max-w-none">project-delta-v1</span>
+                 <span className="text-white font-bold text-sm truncate max-w-[200px] md:max-w-none">{prompt.slice(0, 40)}{prompt.length > 40 ? '...' : ''}</span>
                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-brand-primary/10 text-brand-primary text-[10px] font-bold border border-brand-primary/20">
                     <div className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
                     Live
@@ -97,93 +469,107 @@ export default function Editor({ prompt, onBack }) {
              <span className="text-xs font-bold text-white uppercase tracking-widest">DevPilot Chat</span>
              <button onClick={() => setShowChat(false)} className="p-1 hover:bg-white/5 rounded-lg"><ChevronLeft size={16} /></button>
           </div>
-          <div className="flex-1 overflow-y-auto p-6 space-y-8 scrollbar-hide">
-            {messages.map((msg, i) => (
-              <div key={i} className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}>
-                {msg.role === 'user' ? (
-                  <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tr-sm p-4 max-w-[90%] text-white text-sm font-medium">
-                    {msg.content}
+          
+          <div className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-hide">
+            {/* Steps Summary */}
+            {steps.length > 0 && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-2 text-white font-black text-xs italic opacity-50">
+                  DEVPILOT
+                </div>
+
+                {/* Progress bar */}
+                {totalSteps > 0 && (
+                  <div className="flex items-center gap-4 p-4 bg-brand-primary/5 border border-brand-primary/10 rounded-2xl">
+                    <Rocket className="w-5 h-5 text-brand-primary flex-shrink-0" />
+                    <div className="flex-1">
+                      <div className="text-xs font-bold text-brand-primary mb-1">
+                        {completedSteps === totalSteps ? 'Build complete!' : `Building... ${completedSteps}/${totalSteps} steps`}
+                      </div>
+                      <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                        <motion.div
+                          initial={{ width: 0 }}
+                          animate={{ width: `${totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0}%` }}
+                          transition={{ duration: 0.5 }}
+                          className="h-full bg-brand-primary shadow-[0_0_10px_rgba(56,189,248,0.5)]"
+                        />
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  <div className="w-full space-y-6">
-                    <div className="flex items-center gap-2 text-white font-black text-xs italic opacity-50">
-                      DEVPILOT
-                    </div>
-                    <div className="text-slate-300 text-sm leading-relaxed">
-                      Let me check the current project structure first.
-                    </div>
-                    
-                    {/* Activity Section */}
-                    <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-4 overflow-hidden">
-                       <div className="flex items-center justify-between mb-4">
-                          <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-slate-500 uppercase tracking-widest">
-                             <Terminal size={14} className="text-brand-primary" />
-                             2 commands executed
-                          </div>
-                          <ChevronLeft className="w-3 h-3 -rotate-90 text-slate-600" />
-                       </div>
-                       <div className="text-xs font-mono text-slate-400 opacity-60 bg-black/50 p-3 rounded-lg border border-white/5">
-                          $ npm install lucide-react motion/react<br/>
-                          $ vite build...
-                       </div>
-                    </div>
+                )}
 
-                    <p className="text-sm text-slate-400">
-                      Empty project. I'll build a full-featured landing page with React + Vite + Framer Motion.
-                    </p>
+                {/* Steps list */}
+                <div className="space-y-2 pl-2">
+                  <h4 className="text-[10px] font-mono font-bold text-slate-600 uppercase tracking-[0.2em] mb-3">
+                    Build Steps ({completedSteps}/{totalSteps})
+                  </h4>
+                  <div className="max-h-[40vh] overflow-y-auto space-y-2 scrollbar-hide">
+                    {steps.map((step, idx) => (
+                      <div key={idx} className="flex items-start gap-3 group">
+                        {step.status === 'completed' ? (
+                          <CheckCircle2 size={14} className="text-brand-accent mt-0.5 flex-shrink-0" />
+                        ) : step.status === 'in-progress' ? (
+                          <div className="w-3.5 h-3.5 rounded-full border-2 border-brand-primary border-t-transparent animate-spin mt-0.5 flex-shrink-0" />
+                        ) : (
+                          <Circle size={14} className="text-slate-700 mt-0.5 flex-shrink-0" />
+                        )}
+                        <span
+                          className={`text-xs font-medium transition-colors leading-relaxed ${
+                            step.status === 'completed'
+                              ? 'text-slate-400'
+                              : step.status === 'in-progress'
+                              ? 'text-brand-primary'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          {step.title}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
 
-                    {/* Plan Steps */}
-                    <div className="space-y-3 pl-4">
-                       <h4 className="text-[10px] font-mono font-bold text-slate-600 uppercase tracking-[0.2em] mb-4">Plan</h4>
-                       {steps.map((step, idx) => (
-                         <div key={idx} className="flex items-center gap-3 group">
-                           {step.status === 'completed' ? (
-                             <CheckCircle2 size={16} className="text-brand-accent" />
-                           ) : step.status === 'working' ? (
-                             <div className="w-4 h-4 rounded-full border-2 border-brand-primary border-t-transparent animate-spin" />
-                           ) : (
-                             <Circle size={16} className="text-slate-700" />
-                           )}
-                           <span className={`text-xs font-medium transition-colors ${
-                              step.status === 'completed' ? 'text-slate-300' : 
-                              step.status === 'working' ? 'text-brand-primary' : 'text-slate-600'
-                           }`}>
-                             {step.label}
-                           </span>
-                         </div>
-                       ))}
-                    </div>
-
-                    {isGenerating && (
-                      <div className="flex items-center gap-4 p-4 bg-brand-primary/5 border border-brand-primary/10 rounded-2xl">
-                         <Rocket className="w-5 h-5 text-brand-primary animate-bounce" />
-                         <div className="flex-1">
-                            <div className="text-xs font-bold text-brand-primary mb-1">Generating your site...</div>
-                            <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                               <motion.div 
-                                 initial={{ width: 0 }}
-                                 animate={{ width: "70%" }}
-                                 transition={{ duration: 5 }}
-                                 className="h-full bg-brand-primary shadow-[0_0_10px_rgba(56,189,248,0.5)]" 
-                               />
-                            </div>
-                         </div>
+            {/* Chat history (follow-up messages) */}
+            {chatHistory.length > 1 && (
+              <div className="space-y-4 border-t border-white/5 pt-6">
+                {chatHistory.slice(1).map((msg, i) => (
+                  <div
+                    key={i}
+                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
+                  >
+                    {msg.role === 'user' ? (
+                      <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tr-sm p-3 max-w-[90%] text-white text-sm font-medium">
+                        {msg.content}
+                      </div>
+                    ) : (
+                      <div className="bg-brand-primary/5 border border-brand-primary/10 rounded-2xl rounded-tl-sm p-3 max-w-[90%] text-slate-300 text-sm">
+                        {msg.content}
                       </div>
                     )}
                   </div>
-                )}
+                ))}
               </div>
-            ))}
+            )}
           </div>
 
-          {/* Prompt input area */}
+          {/* Follow-up prompt input */}
           <div className="p-4 border-t border-white/5 bg-[#0a0a0a]">
             <div className="relative group">
                <div className="absolute -inset-0.5 bg-linear-to-r from-brand-primary/20 to-brand-secondary/20 rounded-2xl blur opacity-0 group-focus-within:opacity-100 transition-opacity" />
                <div className="relative bg-[#0d0d0d] border border-white/10 rounded-xl p-3 flex flex-col gap-3">
                   <textarea 
-                    placeholder="How can DevPilot help you today? (or /command)"
-                    className="w-full h-24 bg-transparent text-slate-200 placeholder:text-slate-600 resize-none px-2 py-1 focus:outline-none text-sm font-medium"
+                    value={userPrompt}
+                    onChange={(e) => setUserPrompt(e.target.value)}
+                    placeholder="Ask DevPilot to modify the code..."
+                    className="w-full h-20 bg-transparent text-slate-200 placeholder:text-slate-600 resize-none px-2 py-1 focus:outline-none text-sm font-medium"
+                    disabled={loading}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                        handleFollowUpChat();
+                      }
+                    }}
                   />
                   <div className="flex items-center justify-between">
                      <div className="flex items-center gap-1.5">
@@ -198,8 +584,16 @@ export default function Editor({ prompt, onBack }) {
                         <button className="flex items-center gap-1.5 text-[10px] font-mono text-slate-700">
                            <Clock size={12} /> Plan
                         </button>
-                        <button className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-slate-600 hover:bg-brand-primary hover:text-black transition-all">
-                           <Send size={14} />
+                        <button 
+                          onClick={handleFollowUpChat}
+                          disabled={!userPrompt.trim() || loading}
+                          className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-slate-600 hover:bg-brand-primary hover:text-black transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                        >
+                           {loading ? (
+                             <Loader2 size={14} className="animate-spin" />
+                           ) : (
+                             <Send size={14} />
+                           )}
                         </button>
                      </div>
                   </div>
@@ -242,83 +636,71 @@ export default function Editor({ prompt, onBack }) {
           </div>
 
           {activeTab === 'preview' ? (
-            <div className="flex-1 flex flex-col relative">
-               <div className="p-2 px-4 flex items-center justify-between text-[10px] font-mono text-slate-600 bg-black/20">
-                  <div className="flex items-center gap-3">
-                     <span className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-brand-accent" />
-                        Rendering Preview
-                     </span>
-                     <div className="h-3 w-px bg-white/5" />
-                     <span className="opacity-40">localhost:3000</span>
-                  </div>
-               </div>
-               
-               <div className="flex-1 flex items-center justify-center p-12 overflow-y-auto">
-                   <div className="w-full h-full glass rounded-3xl flex flex-col items-center justify-center animate-pulse">
-                      <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mb-6">
-                         <Rocket className="text-white/20" size={32} />
-                      </div>
-                      <div className="text-xl font-bold text-white/20">Your preview will appear here</div>
-                      <div className="mt-4 text-xs font-mono text-white/10 uppercase tracking-[0.3em]">Assembling UI Components</div>
-                   </div>
-               </div>
-            </div>
+            <PreviewFrame webContainer={webcontainer} files={files} />
           ) : (
             <div className="flex-1 flex overflow-hidden">
-               {/* Explorer sidebar */}
-               <div className="w-64 border-r border-white/5 bg-[#0a0a0a] flex flex-col">
-                  <div className="p-4 flex items-center justify-between border-b border-white/5">
+               {/* File Explorer sidebar */}
+               <div className="w-56 lg:w-64 border-r border-white/5 bg-[#0a0a0a] flex flex-col flex-shrink-0">
+                  <div className="p-3 flex items-center justify-between border-b border-white/5">
                      <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest font-bold">Explorer</span>
-                     <button className="text-slate-600 hover:text-white transition-colors"><FolderTree size={14} /></button>
+                     <span className="text-[10px] font-mono text-slate-700">{files.length} items</span>
                   </div>
-                  <div className="flex-1 overflow-y-auto p-4 py-6 space-y-4">
-                     <div className="space-y-1">
-                        <div className="text-[10px] font-mono text-slate-700 uppercase mb-2">Source</div>
-                        <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg bg-brand-primary/10 text-brand-primary text-xs font-bold">
-                           <Code2 size={14} /> App.jsx
-                        </div>
-                        <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-slate-500 text-xs hover:bg-white/5 transition-colors">
-                           <Code2 size={14} /> main.jsx
-                        </div>
-                        <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-slate-500 text-xs hover:bg-white/5 transition-colors">
-                           <Database size={14} /> index.css
-                        </div>
-                     </div>
-                     <div className="space-y-1">
-                        <div className="text-[10px] font-mono text-slate-700 uppercase mb-2">Components</div>
-                        {['Header', 'Hero', 'Footer', 'Card'].map(name => (
-                           <div key={name} className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-slate-500 text-xs hover:bg-white/5 transition-colors">
-                              <Code2 size={14} /> {name}.jsx
-                           </div>
-                        ))}
-                     </div>
+                  <div className="flex-1 overflow-y-auto p-2 py-3 space-y-0.5 scrollbar-hide">
+                    {files.length === 0 ? (
+                      <div className="text-xs text-slate-700 text-center py-8">No files generated yet</div>
+                    ) : (
+                      files.map((file, index) => (
+                        <FileNode
+                          key={`${file.path}-${index}`}
+                          item={file}
+                          depth={0}
+                          onFileClick={setSelectedFile}
+                          selectedPath={selectedFile?.path}
+                        />
+                      ))
+                    )}
                   </div>
                </div>
-               {/* Editor area */}
+
+               {/* Monaco Editor area */}
                <div className="flex-1 flex flex-col bg-[#070707]">
-                  <div className="flex-1 p-8 font-mono text-sm overflow-y-auto">
-                     <div className="flex gap-4">
-                        <div className="text-slate-700 text-right w-8 select-none">
-                           {Array.from({length: 20}).map((_, i) => <div key={i}>{i+1}</div>)}
-                        </div>
-                        <div className="text-brand-primary">
-                           <span className="text-brand-secondary">import</span> &#123; useState &#125; <span className="text-brand-secondary">from</span> <span className="text-brand-accent">'react'</span>;<br/>
-                           <span className="text-brand-secondary">import</span> Navbar <span className="text-brand-secondary">from</span> <span className="text-brand-accent">'./components/Navbar'</span>;<br/>
-                           <br/>
-                           <span className="text-brand-secondary">export default function</span> <span className="text-white">App</span>() &#123;<br/>
-                           &nbsp;&nbsp;<span className="text-brand-secondary">return</span> (<br/>
-                           &nbsp;&nbsp;&nbsp;&nbsp;&lt;<span className="text-brand-secondary">div</span> className=<span className="text-brand-accent">"min-h-screen grid-bg"</span>&gt;<br/>
-                           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span className="text-brand-secondary">Navbar</span> /&gt;<br/>
-                           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span className="text-brand-secondary">main</span> className=<span className="text-brand-accent">"p-8"</span>&gt;<br/>
-                           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;<span className="text-brand-secondary">h1</span>&gt;Hello World&lt;/<span className="text-brand-secondary">h1</span>&gt;<br/>
-                           &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&lt;/<span className="text-brand-secondary">main</span>&gt;<br/>
-                           &nbsp;&nbsp;&nbsp;&nbsp;&lt;/<span className="text-brand-secondary">div</span>&gt;<br/>
-                           &nbsp;&nbsp;);<br/>
-                           &#125;
-                        </div>
-                     </div>
-                  </div>
+                  {selectedFile ? (
+                    <>
+                      <div className="px-4 py-2 border-b border-white/5 flex items-center gap-2">
+                        <Code2 size={14} className="text-brand-primary" />
+                        <span className="text-xs font-bold text-white">{selectedFile.name}</span>
+                        <span className="text-[10px] text-slate-700 font-mono">{selectedFile.path}</span>
+                      </div>
+                      <div className="flex-1">
+                        <Editor
+                          height="100%"
+                          language={getLanguage(selectedFile.name)}
+                          theme="vs-dark"
+                          value={selectedFile.content || ''}
+                          options={{
+                            readOnly: true,
+                            minimap: { enabled: false },
+                            fontSize: 13,
+                            fontFamily: '"JetBrains Mono", monospace',
+                            wordWrap: 'on',
+                            scrollBeyondLastLine: false,
+                            padding: { top: 16, bottom: 16 },
+                            lineNumbers: 'on',
+                            renderWhitespace: 'none',
+                            bracketPairColorization: { enabled: true },
+                          }}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+                      <div className="w-16 h-16 rounded-2xl bg-white/5 flex items-center justify-center mb-4">
+                        <File className="text-slate-700" size={28} />
+                      </div>
+                      <div className="text-sm font-bold text-slate-600 mb-1">Select a file to view</div>
+                      <div className="text-xs text-slate-700">Choose a file from the explorer panel</div>
+                    </div>
+                  )}
                </div>
             </div>
           )}

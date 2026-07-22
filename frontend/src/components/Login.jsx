@@ -1,9 +1,45 @@
 import { motion } from 'motion/react';
-import { Mail, Lock, ArrowLeft, Zap } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, Zap, Loader2 } from 'lucide-react';
 import { FcGoogle } from 'react-icons/fc';
 import { FaGithub } from 'react-icons/fa';
+import { useState, useContext } from 'react';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { ApiContext } from '../context/ApiContext';
 
-export default function Login({ onBack, onSignUp, onForgot }) {
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const { authUrl } = useContext(ApiContext);
+  const navigate = useNavigate();
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    if (!email.trim() || !password.trim()) return;
+
+    setLoading(true);
+    setError('');
+
+    try {
+      const res = await axios.post(`${authUrl}/login`, { email, password });
+      
+      // Store the JWT token
+      localStorage.setItem('token', res.data.token);
+      
+      // Navigate to dashboard
+      navigate('/dashboard');
+    } catch (err) {
+      setError(
+        err.response?.data?.message || err.message || 'Login failed. Try again.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen grid-bg flex items-center justify-center p-6">
       <motion.div
@@ -12,7 +48,7 @@ export default function Login({ onBack, onSignUp, onForgot }) {
         className="w-full max-w-md"
       >
         <button 
-          onClick={onBack}
+          onClick={() => navigate('/')}
           className="mb-8 flex items-center gap-2 text-sm text-slate-500 hover:text-white transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -44,7 +80,14 @@ export default function Login({ onBack, onSignUp, onForgot }) {
             <div className="absolute top-1/2 left-0 right-0 h-px bg-white/5" />
           </div>
 
-          <form className="space-y-4" onSubmit={(e) => e.preventDefault()}>
+          {/* Error message */}
+          {error && (
+            <div className="mb-4 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 text-sm font-medium text-center">
+              {error}
+            </div>
+          )}
+
+          <form className="space-y-4" onSubmit={handleLogin}>
             <div className="space-y-2">
               <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">Email Address</label>
               <div className="relative">
@@ -52,6 +95,9 @@ export default function Login({ onBack, onSignUp, onForgot }) {
                 <input 
                   type="email" 
                   placeholder="name@company.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={loading}
                   className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
                 />
               </div>
@@ -63,27 +109,41 @@ export default function Login({ onBack, onSignUp, onForgot }) {
                 <input 
                   type="password" 
                   placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={loading}
                   className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
                 />
               </div>
               <button
                 type="button"
-                onClick={onForgot}
+                onClick={() => navigate('/forgot-password')}
                 className="ml-auto block text-xs text-slate-500 hover:text-white transition-colors"
               >
                 Forgot password?
               </button>
             </div>
 
-            <button className="w-full py-4 bg-white text-slate-950 font-bold rounded-2xl hover:bg-slate-200 transition-all shadow-xl shadow-white/10 mt-4">
-              Sign In
+            <button 
+              type="submit"
+              disabled={loading}
+              className="w-full py-4 bg-white text-slate-950 font-bold rounded-2xl hover:bg-slate-200 transition-all shadow-xl shadow-white/10 mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Signing in...
+                </>
+              ) : (
+                'Sign In'
+              )}
             </button>
           </form>
 
           <p className="mt-8 text-center text-sm text-slate-500">
             Don't have an account?{' '}
             <button 
-              onClick={onSignUp}
+              onClick={() => navigate('/signup')}
               className="text-white hover:text-brand-primary transition-colors font-medium"
             >
               Sign up free

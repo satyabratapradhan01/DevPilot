@@ -13,16 +13,83 @@ import {
   MoreHorizontal,
   ArrowUpRight,
   ArrowRight,
-  Send
+  Send,
+  Loader2
 } from 'lucide-react';
 import { SiFigma, SiGithub } from 'react-icons/si';
 import { useContext, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { ApiContext } from '../context/ApiContext';
+import axios from "axios";
 
-export default function Dashboard({ onPromptSubmit }) {
+export default function Dashboard() {
   const [prompt, setPrompt] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const { backendUrl } = useContext(ApiContext);
+  const navigate = useNavigate();
+
+  const handleBuild = async () => {
+    if (!prompt.trim()) return;
+
+    setLoading(true);
+    setError('');
+
+    try {
+      // 1. Detect template type (react or node)
+      const templateRes = await axios.post(
+        `${backendUrl}/template`,
+        { prompt }
+      );
+
+      const { prompts, uiPrompts } = templateRes.data;
+
+      // 2. Build the messages array for the chat API
+      const messages = [
+        ...prompts.map(content => ({
+          role: "user",
+          content
+        })),
+        {
+          role: "user",
+          content: prompt
+        }
+      ];
+
+      // 3. Ask AI to generate the project
+      const chatRes = await axios.post(
+        `${backendUrl}/chat`,
+        { messages }
+      );
+
+      // 4. Navigate to Editor with all the data needed
+      navigate('/editor', {
+        state: {
+          prompt,
+          prompts,
+          uiPrompts,
+          chatResponse: chatRes.data.response,
+          llmMessages: [
+            ...messages,
+            { role: "assistant", content: chatRes.data.response }
+          ]
+        }
+      });
+
+    } catch (err) {
+      console.error('Build error:', err);
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        'Something went wrong. Is the backend running?'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const sidebarItems = [
     { icon: Home, label: 'Home', active: true },
@@ -35,10 +102,6 @@ export default function Dashboard({ onPromptSubmit }) {
     { icon: Users, label: 'Shared with you' },
     { icon: HelpCircle, label: 'Docs & Help center' },
   ];
-
-  const { backendUrl } = useContext(ApiContext);
-
-  console.log(backendUrl);
 
   return (
     <div className="flex h-screen bg-[#070707] text-slate-400 overflow-hidden font-sans relative">
@@ -143,8 +206,21 @@ export default function Dashboard({ onPromptSubmit }) {
                   onChange={(e) => setPrompt(e.target.value)}
                   placeholder="Let's build a landing page for my new startup..."
                   className="w-full h-32 bg-transparent text-white placeholder:text-slate-600 resize-none px-4 py-2 focus:outline-none text-base md:text-lg font-medium"
+                  disabled={loading}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                      handleBuild();
+                    }
+                  }}
                 />
                 
+                {/* Error message */}
+                {error && (
+                  <div className="mx-4 mb-3 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm font-medium">
+                    {error}
+                  </div>
+                )}
+
                 <div className="flex flex-col sm:flex-row items-center justify-between pt-4 border-t border-white/5 gap-4">
                   <div className="flex items-center gap-2">
                     <button className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-[10px] md:text-xs font-semibold text-slate-400 hover:text-white transition-all border border-white/5">
@@ -165,12 +241,21 @@ export default function Dashboard({ onPromptSubmit }) {
                         Plan
                      </div>
                      <button 
-                       onClick={() => prompt && onPromptSubmit(prompt)}
-                       disabled={!prompt}
+                       onClick={handleBuild}
+                       disabled={!prompt.trim() || loading}
                        className="px-5 py-2.5 bg-brand-primary text-black font-bold rounded-xl hover:bg-opacity-90 active:scale-95 transition-all text-sm flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed glow"
                      >
-                       Build now
-                       <Send className="w-3.5 h-3.5" />
+                       {loading ? (
+                         <>
+                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                           Generating...
+                         </>
+                       ) : (
+                         <>
+                           Build now
+                           <Send className="w-3.5 h-3.5" />
+                         </>
+                       )}
                      </button>
                   </div>
                 </div>

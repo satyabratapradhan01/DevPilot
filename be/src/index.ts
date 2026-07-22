@@ -86,7 +86,7 @@ async function askGroq(
 async function generateResponse(
   prompt: string,
   systemPrompt: string,
-  maxTokens = 8000,
+  maxTokens = 3000,
 ): Promise<string> {
   try {
     console.log("Using Gemini...");
@@ -107,6 +107,8 @@ async function generateResponse(
 app.post("/template", async (req, res) => {
   try {
     const prompt = req.body.prompt;
+
+   console.log(`prompt:- ${prompt}`);
 
     const templatePrompt = `
 You are a classifier.
