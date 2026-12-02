@@ -5,7 +5,7 @@ import cors from "cors";
 import { GoogleGenAI } from "@google/genai";
 import Groq from "groq-sdk";
 
-import { BASE_PROMPT, getSystemPrompt } from "./prompts";
+import { BASE_PROMPT, CONTINUE_PROMPT, getSystemPrompt } from "./prompts";
 import { basePrompt as reactBasePrompt } from "./defaults/react";
 import { basePrompt as nodeBasePrompt } from "./defaults/node";
 
@@ -26,12 +26,81 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY!,
 });
 
-// console.log(gemini)
-// console.log(groq)
 // -------------------------
 // Gemini (Default)
 // -------------------------
 
+// console.log(gemini)
+// console.log(groq)
+// async function askGemini(
+//   prompt: string,
+//   systemPrompt: string,
+//   maxTokens = 65536,
+// ): Promise<string> {
+//   const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [
+//     { role: "user", parts: [{ text: prompt }] },
+//   ];
+
+//   let fullText = "";
+//   const maxContinuations = maxTokens > 100 ? 3 : 0;
+
+//   for (let attempt = 0; attempt <= maxContinuations; attempt++) {
+//     const response = await gemini.models.generateContent({
+//       model: "gemini-2.5-flash",
+//       contents,
+//       config: {
+//         systemInstruction: systemPrompt,
+//         maxOutputTokens: maxTokens,
+//         thinkingConfig: {
+//           thinkingBudget: maxTokens > 100 ? 1024 : 0,
+//         },
+//       },
+//     });
+
+//     const chunk = response.text ?? "";
+//     fullText += chunk;
+
+//     const finishReason = response.candidates?.[0]?.finishReason;
+//     const isUnclosedArtifact =
+//       maxTokens > 100 &&
+//       fullText.includes("<boltArtifact") &&
+//       !fullText.includes("</boltArtifact>");
+
+//     if ((finishReason !== "MAX_TOKENS" && !isUnclosedArtifact) || !chunk) {
+//       break;
+//     }
+
+//     console.log(
+//       `Gemini response incomplete (finishReason=${finishReason}, attempt=${attempt + 1}); requesting continuation...`,
+//     );
+//     contents.push(
+//       { role: "model", parts: [{ text: chunk }] },
+//       { role: "user", parts: [{ text: CONTINUE_PROMPT }] },
+//     );
+//   }
+
+//   if (
+//     maxTokens > 100 &&
+//     fullText.includes("<boltArtifact") &&
+//     !fullText.includes("</boltArtifact>")
+//   ) {
+//     const lastOpenAction = fullText.lastIndexOf("<boltAction");
+//     const lastCloseAction = fullText.lastIndexOf("</boltAction>");
+//     if (lastOpenAction > lastCloseAction) {
+//       fullText += "\n</boltAction>";
+//     }
+//     fullText += "\n</boltArtifact>";
+//   }
+
+//   return fullText;
+// }
+
+
+
+
+// -------------------------
+// Groq (Fallback)
+// -------------------------
 async function askGemini(
   prompt: string,
   systemPrompt: string,
@@ -49,6 +118,7 @@ async function askGemini(
   return response.text ?? "";
 }
 
+
 // -------------------------
 // Groq (Fallback)
 // -------------------------
@@ -59,7 +129,7 @@ async function askGroq(
   maxTokens = 8000,
 ): Promise<string> {
   const response = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: "openai/gpt-oss-120b",
 
     messages: [
       {
@@ -72,7 +142,7 @@ async function askGroq(
       },
     ],
 
-    max_completion_tokens: maxTokens,
+    max_completion_tokens: Math.min(maxTokens, 8192),
   });
 
   return response.choices[0].message.content || "";
@@ -206,7 +276,7 @@ app.post("/chat", async (req, res) => {
       .map((msg: any) => `${msg.role}: ${msg.content}`)
       .join("\n");
 
-    const response = await generateResponse(prompt, getSystemPrompt(), 8000);
+    const response = await generateResponse(prompt, getSystemPrompt(), 65536);
     console.log(`response:- ${response}`);
     return res.json({
       response,
@@ -222,6 +292,8 @@ app.post("/chat", async (req, res) => {
 
 // =======================================================
 
-app.listen(3000, () => {
-  console.log("DevPilot Server running on http://localhost:3000");
+const PORT = Number(process.env.PORT) || 3000;
+
+app.listen(PORT, () => {
+  console.log(`DevPilot Server running on http://localhost:${PORT}`);
 });

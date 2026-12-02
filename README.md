@@ -385,7 +385,7 @@ User Prompt
 - [ ] Project persistence & cloud storage
 - [ ] GitHub import / export
 - [ ] Figma design-to-code import
-- [ ] Team collaboration & shared projects
+- [ ] Team cboration & shared projects
 - [ ] Deployment integration (Vercel / Netlify one-click)
 - [ ] Multiple AI model selection in UI
 - [ ] Custom design system support
