@@ -14,6 +14,7 @@ export default function TabView({
   selectedFile,
   onFileClick,
   webContainer,
+  onCodeChange,
 }) {
   const tabs = [
     { id: 'preview', label: 'Preview', icon: Eye },
@@ -34,11 +35,10 @@ export default function TabView({
               <button
                 key={tab.id}
                 onClick={() => onTabChange(tab.id)}
-                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${
-                  isActive
+                className={`flex items-center gap-1.5 px-4 py-1.5 rounded-md text-xs font-semibold transition-all ${isActive
                     ? 'bg-white/10 text-white shadow-sm'
                     : 'text-slate-500 hover:text-slate-300'
-                }`}
+                  }`}
               >
                 <Icon size={14} />
                 {tab.label}
@@ -50,9 +50,9 @@ export default function TabView({
 
       {/* ── Tab Content ─────────────────────────────────────── */}
       <div className="flex-1 flex overflow-hidden">
-        {activeTab === 'preview' && (
+        <div className={activeTab === 'preview' ? 'flex-1 flex overflow-hidden' : 'hidden'}>
           <PreviewFrame webContainer={webContainer} files={files} />
-        )}
+        </div>
 
         {activeTab === 'code' && (
           <>
@@ -61,7 +61,7 @@ export default function TabView({
               selectedFile={selectedFile}
               onFileClick={onFileClick}
             />
-            <CodeEditor selectedFile={selectedFile} />
+            <CodeEditor selectedFile={selectedFile} onCodeChange={onCodeChange}/>
           </>
         )}
 

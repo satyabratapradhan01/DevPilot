@@ -170,15 +170,37 @@ async function generateResponse(
   }
 }
 
+function parseTemplateType(raw: string): "react" | "node" | null {
+  const cleaned = raw.trim().toLowerCase();
+  const hasReact = /\breact\b/.test(cleaned);
+  const hasNode = /\bnode\b/.test(cleaned);
+
+  if (hasReact && !hasNode) return "react";
+  if (hasNode && !hasReact) return "node";
+
+  const lettersOnly = cleaned.replace(/[^a-z]/g, "");
+  if (lettersOnly === "react" || lettersOnly === "node") {
+    return lettersOnly;
+  }
+
+  return null;
+}
+
 // =======================================================
 // TEMPLATE API
 // =======================================================
 
 app.post("/template", async (req, res) => {
   try {
-    const prompt = req.body.prompt;
+    const prompt = req.body?.prompt;
+    if (typeof prompt !== "string" || !prompt.trim()) {
+      return res.status(400).json({
+        message: "A non-empty 'prompt' string is required.",
+      });
+    }
 
-   console.log(`prompt:- ${prompt}`);
+    const cleanPrompt = prompt.trim();
+    console.log(`prompt:- ${cleanPrompt}`);
 
     const templatePrompt = `
 You are a classifier.
@@ -204,17 +226,10 @@ If the project is a backend/API/server, output:
 node
 `;
 
-    const answer = (
-      await generateResponse(
-        prompt,
-        templatePrompt,
-        20,
-      )
-    )
-      .trim()
-      .toLowerCase();
+    const rawAnswer = await generateResponse(cleanPrompt, templatePrompt, 20);
+    const answer = parseTemplateType(rawAnswer);
 
-    console.log(`answer:- ${answer}`);
+    console.log(`answer:- ${rawAnswer.trim()} -> ${answer}`);
 
     if (answer === "react") {
       return res.json({
@@ -270,10 +285,29 @@ Here is a list of files that exist on the file system but are not being shown to
 
 app.post("/chat", async (req, res) => {
   try {
-    const messages = req.body.messages;
+    const messages = req.body?.messages;
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return res.status(400).json({
+        message: "'messages' must be a non-empty array.",
+      });
+    }
+
+    const hasInvalidMessage = messages.some(
+      (msg: any) =>
+        !msg ||
+        typeof msg.content !== "string" ||
+        !msg.content.trim() ||
+        (msg.role !== "user" && msg.role !== "assistant" && msg.role !== "system"),
+    );
+
+    if (hasInvalidMessage) {
+      return res.status(400).json({
+        message: "Each message must include a valid 'role' and non-empty 'content' string.",
+      });
+    }
 
     const prompt = messages
-      .map((msg: any) => `${msg.role}: ${msg.content}`)
+      .map((msg: { role: string; content: string }) => `${msg.role}: ${msg.content}`)
       .join("\n");
 
     const response = await generateResponse(prompt, getSystemPrompt(), 65536);
@@ -289,7 +323,6 @@ app.post("/chat", async (req, res) => {
     });
   }
 });
-
 // =======================================================
 
 const PORT = Number(process.env.PORT) || 3000;

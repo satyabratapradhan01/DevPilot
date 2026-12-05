@@ -25,7 +25,7 @@ function getLanguage(filename) {
  * Monaco editor wrapper with breadcrumb path display.
  * Shows file path as breadcrumbs (src > components > App.tsx).
  */
-export default function CodeEditor({ selectedFile }) {
+export default function CodeEditor({ selectedFile, onCodeChange }) {
   if (!selectedFile) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center text-center p-8 bg-[#0a0a0a]">
@@ -49,9 +49,8 @@ export default function CodeEditor({ selectedFile }) {
           <span key={i} className="flex items-center gap-1 flex-shrink-0">
             {i > 0 && <ChevronRight size={12} className="text-slate-700" />}
             <span
-              className={`text-xs font-medium ${
-                i === pathParts.length - 1 ? 'text-white' : 'text-slate-500'
-              }`}
+              className={`text-xs font-medium ${i === pathParts.length - 1 ? 'text-white' : 'text-slate-500'
+                }`}
             >
               {part}
             </span>
@@ -63,11 +62,13 @@ export default function CodeEditor({ selectedFile }) {
       <div className="flex-1">
         <Editor
           height="100%"
+          path={selectedFile.path}
           language={getLanguage(selectedFile.name)}
           theme="vs-dark"
           value={selectedFile.content || ''}
+          onChange={(value) => onCodeChange?.(selectedFile.path, value ?? '')}
           options={{
-            readOnly: true,
+            readOnly: false,
             minimap: { enabled: false },
             fontSize: 13,
             fontFamily: '"JetBrains Mono", "Fira Code", monospace',

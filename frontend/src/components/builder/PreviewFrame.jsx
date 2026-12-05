@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Loader from './Loader';
 
 /**
@@ -9,53 +9,59 @@ import Loader from './Loader';
 export default function PreviewFrame({ webContainer, files }) {
   const [url, setUrl] = useState('');
   const [status, setStatus] = useState('Booting WebContainer...');
+  const hasStartedRef = useRef(false);
+
 
   useEffect(() => {
-    if (!webContainer || files.length === 0) return;
+  if (!webContainer || files.length === 0 || hasStartedRef.current) return;
+  hasStartedRef.current = true;
 
-    let cancelled = false;
+  let cancelled = false;
 
-    async function run() {
-      try {
-        setStatus('Installing dependencies...');
-        const installProcess = await webContainer.spawn('npm', ['install']);
+  async function run() {
+    try {
+      setStatus('Installing dependencies...');
+      const installProcess = await webContainer.spawn('npm', ['install']);
 
-        installProcess.output.pipeTo(
-          new WritableStream({
-            write(data) {
-              console.log('[npm install]', data);
-            },
-          })
-        );
+      installProcess.output.pipeTo(
+        new WritableStream({
+          write(data) {
+            console.log('[npm install]', data);
+          },
+        })
+      );
 
-        await installProcess.exit;
+      const exitCode = await installProcess.exit;
+      if (cancelled) return;
+      if (exitCode !== 0) {
+        setStatus(`npm install failed (exit code ${exitCode})`);
+        return;
+      }
 
-        if (cancelled) return;
-
-        setStatus('Starting dev server...');
-        await webContainer.spawn('npm', ['run', 'dev']);
-
-        webContainer.on('server-ready', (port, serverUrl) => {
-          if (!cancelled) {
-            console.log(`Server ready at ${serverUrl}:${port}`);
-            setUrl(serverUrl);
-            setStatus('');
-          }
-        });
-      } catch (err) {
-        console.error('WebContainer error:', err);
+      webContainer.on('server-ready', (port, serverUrl) => {
         if (!cancelled) {
-          setStatus(`Error: ${err.message}`);
+          console.log(`Server ready at ${serverUrl}:${port}`);
+          setUrl(serverUrl);
+          setStatus('');
         }
+      });
+
+      setStatus('Starting dev server...');
+      await webContainer.spawn('npm', ['run', 'dev']);
+    } catch (err) {
+      console.error('WebContainer error:', err);
+      if (!cancelled) {
+        setStatus(`Error: ${err.message}`);
       }
     }
+  }
 
-    run();
+  run();
 
-    return () => {
-      cancelled = true;
-    };
-  }, [webContainer]);
+  return () => {
+    cancelled = true;
+  };
+}, [webContainer, files.length]);
 
   if (!url) {
     return <Loader status={status} subtitle="WebContainer Runtime" />;

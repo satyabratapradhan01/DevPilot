@@ -18,7 +18,7 @@ import {
   Eye,
   MessageCircle,
 } from 'lucide-react';
-import { useState, useEffect, useContext } from 'react';
+import { useState, useEffect, useContext, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 
@@ -57,7 +57,7 @@ export default function Builder() {
   const [chatHistory, setChatHistory] = useState([
     { role: 'user', content: prompt },
   ]);
-
+  const pendingScriptsRef = useRef([]);
   // ── Parse initial steps ──────────────────────────────────────
   useEffect(() => {
     const initialSteps = [];
@@ -142,6 +142,8 @@ export default function Builder() {
             }
           }
           originalFiles = finalAnswerRef;
+        } else if (step?.type === StepType.RunScript && step.code?.trim()) {
+          pendingScriptsRef.current.push(step.code.trim());
         }
       });
 
@@ -158,9 +160,9 @@ export default function Builder() {
 
   // ── Mount files into WebContainer ────────────────────────────
   useEffect(() => {
-    if (!webcontainer || files.length === 0) return;
+  if (!webcontainer || files.length === 0) return;
 
-    const createMountStructure = (fileItems) => {
+  const createMountStructure = (fileItems) => {
       const mountStructure = {};
 
       const processFile = (file, isRootFolder) => {
@@ -168,11 +170,11 @@ export default function Builder() {
           mountStructure[file.name] = {
             directory: file.children
               ? Object.fromEntries(
-                  file.children.map((child) => [
-                    child.name,
-                    processFile(child, false),
-                  ])
-                )
+                file.children.map((child) => [
+                  child.name,
+                  processFile(child, false),
+                ])
+              )
               : {},
           };
         } else if (file.type === 'file') {
@@ -193,10 +195,37 @@ export default function Builder() {
       return mountStructure;
     };
 
+  async function syncAndRunScripts() {
     const mountStructure = createMountStructure(files);
     console.log('Mounting files:', mountStructure);
-    webcontainer.mount(mountStructure);
-  }, [files, webcontainer]);
+    await webcontainer.mount(mountStructure);
+
+    const scripts = pendingScriptsRef.current.splice(0);
+    for (const rawCommand of scripts) {
+      const parts = rawCommand.split('&&').map((s) => s.trim()).filter(Boolean);
+      for (const cmd of parts) {
+        // PreviewFrame already starts the dev server
+        if (/^(npm\s+run\s+dev|npm\s+start|vite)\b/.test(cmd)) continue;
+
+        const [bin, ...args] = cmd.split(/\s+/);
+        if (!bin) continue;
+
+        console.log('[WebContainer shell]', cmd);
+        const proc = await webcontainer.spawn(bin, args);
+        proc.output.pipeTo(
+          new WritableStream({
+            write(data) {
+              console.log(`[${cmd}]`, data);
+            },
+          })
+        );
+        await proc.exit;
+      }
+    }
+  }
+
+  syncAndRunScripts();
+}, [files, webcontainer]);
 
   // ── Follow-up chat handler ───────────────────────────────────
   const handleFollowUpChat = async () => {
@@ -247,6 +276,27 @@ export default function Builder() {
     }
   };
 
+  const updateFileTree = (items, targetPath, newContent) =>
+    items.map((item) => {
+      if (item.type === 'file' && item.path === targetPath) {
+        return { ...item, content: newContent };
+      }
+      if (item.type === 'folder' && item.children) {
+        return { ...item, children: updateFileTree(item.children, targetPath, newContent) };
+      }
+      return item;
+    });
+
+  const handleCodeChange = (filePath, newContent) => {
+    setFiles((prev) => updateFileTree(prev, filePath, newContent));
+    setSelectedFile((prev) =>
+      prev && prev.path === filePath ? { ...prev, content: newContent } : prev
+    );
+    if (webcontainer) {
+      webcontainer.fs.writeFile(filePath.replace(/^\//, ''), newContent);
+    }
+  };
+
   // Count completed/total steps
   const completedSteps = steps.filter((s) => s.status === 'completed').length;
   const totalSteps = steps.length;
@@ -282,11 +332,10 @@ export default function Builder() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowChat(!showChat)}
-            className={`lg:hidden p-2 rounded-lg transition-all ${
-              showChat
+            className={`lg:hidden p-2 rounded-lg transition-all ${showChat
                 ? 'bg-brand-primary/10 text-brand-primary'
                 : 'text-slate-500 hover:text-white'
-            }`}
+              }`}
           >
             <Terminal size={16} />
           </button>
@@ -309,9 +358,8 @@ export default function Builder() {
       <div className="flex-1 flex overflow-hidden relative">
         {/* ── Chat Panel (Left) ─────────────────────────────────── */}
         <div
-          className={`fixed inset-y-0 left-0 z-30 w-full lg:w-[380px] lg:relative lg:translate-x-0 border-r border-white/5 flex flex-col bg-[#070707] transition-transform duration-300 flex-shrink-0 ${
-            showChat ? 'translate-x-0' : '-translate-x-full'
-          }`}
+          className={`fixed inset-y-0 left-0 z-30 w-full lg:w-[380px] lg:relative lg:translate-x-0 border-r border-white/5 flex flex-col bg-[#070707] transition-transform duration-300 flex-shrink-0 ${showChat ? 'translate-x-0' : '-translate-x-full'
+            }`}
         >
           {/* Mobile header */}
           <div className="lg:hidden p-3 border-b border-white/5 flex items-center justify-between">
@@ -432,9 +480,8 @@ export default function Builder() {
                 {chatHistory.slice(1).map((msg, i) => (
                   <div
                     key={i}
-                    className={`flex flex-col ${
-                      msg.role === 'user' ? 'items-end' : 'items-start'
-                    }`}
+                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
+                      }`}
                   >
                     {msg.role === 'user' ? (
                       <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tr-sm p-3 max-w-[90%] text-white text-sm font-medium">
@@ -508,6 +555,7 @@ export default function Builder() {
           selectedFile={selectedFile}
           onFileClick={setSelectedFile}
           webContainer={webcontainer}
+          onCodeChange={handleCodeChange}
         />
       </div>
     </div>
