@@ -14,10 +14,11 @@ import {
   ArrowUpRight,
   ArrowRight,
   Send,
-  Loader2
+  Loader2,
+  LogOut
 } from 'lucide-react';
 import { SiFigma, SiGithub } from 'react-icons/si';
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { ApiContext } from '../context/ApiContext';
@@ -28,9 +29,33 @@ export default function Dashboard() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [user, setUser] = useState(null);
+  const [avatarError, setAvatarError] = useState(false);
 
-  const { backendUrl } = useContext(ApiContext);
+  const { backendUrl, authUrl } = useContext(ApiContext);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    axios
+      .get(`${authUrl}/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => setUser(res.data.user))
+      .catch((err) => {
+        if (err.response?.status === 401) {
+          localStorage.removeItem('token');
+          navigate('/login', { replace: true });
+        }
+      });
+  }, [authUrl, navigate]);
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    navigate('/login', { replace: true });
+  };
 
   const handleBuild = async () => {
     if (!prompt.trim()) return;
@@ -133,12 +158,26 @@ export default function Dashboard() {
           {/* User Profile Hookup */}
           <div className="p-2 rounded-xl bg-white/5 flex items-center justify-between group cursor-pointer hover:bg-white/10 transition-colors mb-6">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center text-white text-xs font-bold">
-                S
-              </div>
+              {user?.avatar && !avatarError ? (
+                <img
+                  src={user.avatar}
+                  alt={user.name || 'User'}
+                  crossOrigin="anonymous"
+                  onError={() => setAvatarError(true)}
+                  className="w-8 h-8 rounded-lg object-cover"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-lg bg-orange-500 flex items-center justify-center text-white text-xs font-bold">
+                  {(user?.name?.[0] || 'U').toUpperCase()}
+                </div>
+              )}
               <div className="flex flex-col">
-                <span className="text-xs font-semibold text-white whitespace-nowrap overflow-hidden text-ellipsis w-24">Satya pradhan</span>
-                <span className="text-[10px] text-slate-600">Free</span>
+                <span className="text-xs font-semibold text-white whitespace-nowrap overflow-hidden text-ellipsis w-24">
+                  {user?.name || 'Loading...'}
+                </span>
+                <span className="text-[10px] text-slate-600 truncate max-w-[100px]">
+                  {user?.profession || 'Free'}
+                </span>
               </div>
             </div>
             <ChevronDown className="w-3.5 h-3.5 text-slate-600 group-hover:text-white transition-colors" />
@@ -172,6 +211,13 @@ export default function Dashboard() {
                 {item.label === 'Docs & Help center' && <ArrowUpRight className="w-3 h-3 opacity-50" />}
               </button>
             ))}
+           <button
+             onClick={handleLogout}
+             className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-red-400/80 hover:bg-red-500/10 hover:text-red-400 transition-all"
+           >
+             <LogOut className="w-4 h-4" />
+             <span className="flex-1 text-left">Log out</span>
+           </button>
         </div>
       </aside>
 
