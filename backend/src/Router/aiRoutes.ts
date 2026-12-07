@@ -1,7 +1,9 @@
 import express from "express";
 import detectTemplate from "../controllers/templateController";
 import generateProject from "../controllers/chatController";
-const router = express.Router();
+const aiRouter = express.Router();
 
-router.post("/template", detectTemplate);
-router.post("/chat", generateProject);
+aiRouter.post("/template", detectTemplate);
+aiRouter.post("/chat", generateProject);
+
+export default aiRouter;
