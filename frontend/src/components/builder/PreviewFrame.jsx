@@ -70,13 +70,13 @@ export default function PreviewFrame({ webContainer, files }) {
   return (
     <div className="flex-1 flex flex-col">
       {/* URL bar */}
-      <div className="h-9 px-4 flex items-center gap-3 text-[11px] font-mono text-slate-600 bg-[#0c0c0c] border-b border-white/5">
+      <div className="h-9 px-4 flex items-center gap-3 text-[11px] font-mono text-[#64748B] bg-[#FFFFFF] border-b border-[#E2E8F0]">
         <span className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-green-500 shadow-[0_0_6px_rgba(34,197,94,0.4)]" />
+          <div className="w-2 h-2 rounded-full bg-[#16A34A]" />
           Live
         </span>
-        <div className="h-3 w-px bg-white/5" />
-        <span className="text-slate-700 truncate">{url}</span>
+        <div className="h-3 w-px bg-[#E2E8F0]" />
+        <span className="text-[#0F172A] truncate">{url}</span>
       </div>
 
       {/* iframe */}

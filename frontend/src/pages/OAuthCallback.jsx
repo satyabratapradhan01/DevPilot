@@ -22,7 +22,7 @@ export default function OAuthCallback() {
   }, [navigate, searchParams]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#070707] text-slate-400 text-sm">
+    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] text-[#64748B] text-sm font-medium">
       Completing sign-in...
     </div>
   );

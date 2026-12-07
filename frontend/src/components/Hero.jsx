@@ -1,178 +1,179 @@
-import { motion } from 'motion/react';
-import { ArrowRight, Play, Star, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUp, ChevronRight, Paperclip } from 'lucide-react';
+import { useRef, useState } from 'react';
 
-export default function Hero({ onGetStarted }) {
-  const titleWords = ["Websites", "for", "Engineers."];
+const EXAMPLE_PROMPTS = [
+  {
+    category: 'SaaS Website',
+    title: 'SaaS Product Landing Page',
+    prompt: 'Build a clean SaaS product landing page with hero, feature grid, pricing toggle, and FAQ',
+  },
+  {
+    category: 'Web App',
+    title: 'Kanban Task Board',
+    prompt: 'Create a Kanban task board app with To Do, In Progress, and Done columns plus search',
+  },
+  {
+    category: 'Dashboard',
+    title: 'Personal Expense Tracker',
+    prompt: 'Build a personal finance & expense tracker dashboard with category breakdown and charts',
+  },
+  {
+    category: 'Portfolio',
+    title: 'Minimal Developer Portfolio',
+    prompt: 'Design a minimal developer portfolio website with selected projects and contact section',
+  },
+];
+
+const TRUSTED_COMPANIES = ['Linear', 'Vercel', 'Stripe', 'GitHub', 'Replicate', 'Primer'];
+
+export default function Hero({ onPromptSubmit }) {
+  const [prompt, setPrompt] = useState('');
+  const textareaRef = useRef(null);
+
+  const handleSubmit = (e) => {
+    e?.preventDefault();
+    onPromptSubmit(prompt.trim());
+  };
+
+  const handleSelectExample = (examplePrompt) => {
+    setPrompt(examplePrompt);
+    textareaRef.current?.focus();
+  };
 
   return (
-    <section className="relative pt-32 pb-24 px-6 overflow-hidden grid-bg min-h-[90vh] flex items-center">
-      {/* Dynamic Background Elements */}
-      <motion.div 
-        animate={{ 
-          scale: [1, 1.2, 1],
-          opacity: [0.2, 0.3, 0.2],
-          x: [0, 50, 0],
-          y: [0, -30, 0]
-        }}
-        transition={{ duration: 10, repeat: Infinity, ease: "linear" }}
-        className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-brand-primary/20 blur-[120px] rounded-full pointer-events-none" 
-      />
-      <motion.div 
-        animate={{ 
-          scale: [1.2, 1, 1.2],
-          opacity: [0.1, 0.2, 0.1],
-          x: [0, -40, 0],
-          y: [0, 40, 0]
-        }}
-        transition={{ duration: 15, repeat: Infinity, ease: "linear" }}
-        className="absolute bottom-0 right-1/4 w-[600px] h-[600px] bg-brand-secondary/10 blur-[100px] rounded-full pointer-events-none" 
-      />
-
-      {/* Floating Sparkles */}
-      <motion.div
-        animate={{ y: [0, -20, 0], opacity: [0.2, 0.5, 0.2] }}
-        transition={{ duration: 4, repeat: Infinity }}
-        className="absolute top-40 right-[15%] text-brand-primary/20 pointer-events-none hidden lg:block"
-      >
-        <Sparkles size={48} />
-      </motion.div>
-
-      <div className="max-w-7xl mx-auto relative z-10 text-center">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: "spring", stiffness: 100 }}
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-slate-300 text-xs font-bold uppercase tracking-[0.2em] mb-10 backdrop-blur-md"
+    <section className="relative pt-28 pb-16 px-6 indigo-sky-hero">
+      <div className="max-w-5xl mx-auto text-center">
+        {/* Glass Announcement Pill */}
+        <a
+          href="#examples"
+          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white mb-7 backdrop-blur-md transition-colors"
         >
-          <motion.span
-            animate={{ rotate: [0, 15, -15, 0] }}
-            transition={{ duration: 2, repeat: Infinity }}
-          >
-            <Star className="w-3.5 h-3.5 fill-brand-primary text-brand-primary" />
-          </motion.span>
-          Introducing DevPilot 1.0
-        </motion.div>
+          <span className="text-[#E0F2FE]">DevPilot 2.0 • AI Website Builder</span>
+          <span className="h-3 w-px bg-white/25" />
+          <span className="inline-flex items-center gap-0.5 font-semibold text-white">
+            Explore examples
+            <ChevronRight className="w-3.5 h-3.5" />
+          </span>
+        </a>
 
-        <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-[0.9] mb-8 overflow-hidden">
-          {titleWords.map((word, i) => (
-            <motion.span
-              key={i}
-              initial={{ y: 100, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ 
-                delay: 0.2 + (i * 0.1), 
-                duration: 0.8, 
-                ease: [0.215, 0.61, 0.355, 1] 
-              }}
-              className={`inline-block mr-4 ${i === 2 ? 'text-gradient' : ''}`}
-            >
-              {word}
-            </motion.span>
-          ))}
+        {/* Two-tone Vellum-style Headline */}
+        <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] mb-5">
+          <span className="block text-white">Build Websites with</span>
+          <span className="block text-[#E0F2FE]/85">AI, Instantly.</span>
         </h1>
 
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6 }}
-          className="text-xl text-slate-400 max-w-2xl mx-auto mb-12 leading-relaxed"
-        >
-          The code-first website builder. Build production-ready sites with 
-          React components, Tailwind CSS, and Git-centric workflows.
-        </motion.p>
+        {/* Supporting Text */}
+        <p className="text-base sm:text-lg text-[#E0F2FE]/90 max-w-xl mx-auto mb-10 leading-relaxed font-normal">
+          Turn your ideas into fully functional websites using the power of AI.
+        </p>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.8 }}
-          className="flex flex-col sm:flex-row items-center justify-center gap-6"
-        >
-          <motion.button 
-            onClick={onGetStarted}
-            whileHover={{ scale: 1.05, boxShadow: "0 0 30px rgba(255,255,255,0.2)" }}
-            whileTap={{ scale: 0.95 }}
-            className="px-10 py-5 bg-white text-slate-900 font-bold rounded-2xl transition-all flex items-center gap-3 group shadow-2xl shadow-white/10"
-          >
-            Start Building 
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </motion.button>
-          
-          <motion.button 
-            whileHover={{ backgroundColor: "rgba(255,255,255,0.08)" }}
-            className="px-10 py-5 glass border-white/5 font-bold rounded-2xl transition-all flex items-center gap-3 group"
-          >
-            <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center group-hover:bg-white/20 transition-colors">
-              <Play className="w-4 h-4 fill-white" />
-            </div>
-            Watch Demo
-          </motion.button>
-        </motion.div>
-
-        {/* Logo Cloud Subtitle with Scroll Animation */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 1 }}
-          className="mt-28"
-        >
-          <div className="flex items-center justify-center gap-4 mb-10">
-            <div className="h-px w-8 bg-white/5" />
-            <p className="text-[10px] font-mono text-slate-600 uppercase tracking-[0.4em]">Trusted by engineers at</p>
-            <div className="h-px w-8 bg-white/5" />
-          </div>
-          
-          <div className="flex flex-wrap justify-center items-center gap-x-16 gap-y-10 opacity-30 grayscale transition-all hover:opacity-60 hover:grayscale-0">
-             {['Linear', 'Vercel', 'Stripe', 'GitHub', 'Tailwind'].map((logo) => (
-               <motion.div 
-                 key={logo}
-                 whileHover={{ y: -5, opacity: 1 }}
-                 className="font-black text-2xl tracking-tighter cursor-default"
-               >
-                 {logo}
-               </motion.div>
-             ))}
-          </div>
-        </motion.div>
-
-        {/* Floating Feature Tags */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1.2, duration: 1 }}
-          className="mt-20 flex flex-wrap justify-center gap-x-10 gap-y-6 text-xs font-mono text-slate-400 uppercase tracking-widest bg-white/[0.02] backdrop-blur-sm border border-white/5 p-6 rounded-3xl max-w-3xl mx-auto"
-        >
-          <span className="flex items-center gap-3">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-accent opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-accent"></span>
-            </span>
-            Zero Latency
-          </span>
-          <div className="w-px h-4 bg-white/5 mx-2 hidden sm:block" />
-          <span className="flex items-center gap-3">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
-              className="w-2 h-2 border border-brand-primary/50 rounded-xs"
+        {/* Elevated White Prompt Input Card */}
+        <form onSubmit={handleSubmit} className="max-w-2xl mx-auto text-left">
+          <div className="bg-[#FFFFFF] rounded-2xl p-4 sm:p-5 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] border border-[#E2E8F0] focus-within:border-[#4F46E5] transition-colors">
+            <label htmlFor="hero-prompt" className="sr-only">
+              Describe the website you want to build
+            </label>
+            <textarea
+              ref={textareaRef}
+              id="hero-prompt"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSubmit();
+                }
+              }}
+              rows={3}
+              placeholder="What do you build, who is it for, and what should visitors do on your site?"
+              className="w-full bg-transparent text-[#0F172A] placeholder:text-[#64748B] resize-none focus:outline-none text-sm sm:text-base leading-relaxed"
             />
-            Edge First
-          </span>
-          <div className="w-px h-4 bg-white/5 mx-2 hidden sm:block" />
-          <span className="flex items-center gap-3">
-            <div className="flex gap-0.5">
-              {[1, 2, 3].map(i => (
-                <motion.div 
-                  key={i}
-                  animate={{ opacity: [0.2, 1, 0.2] }}
-                  transition={{ duration: 1.5, delay: i * 0.2, repeat: Infinity }}
-                  className="w-1 h-1 bg-brand-secondary rounded-full"
-                />
-              ))}
+
+            <div className="mt-3 pt-2 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectExample(EXAMPLE_PROMPTS[0].prompt)}
+                  aria-label="Insert sample prompt"
+                  title="Insert sample prompt"
+                  className="p-2 rounded-lg text-[#64748B] hover:text-[#1E40AF] hover:bg-[#E0F2FE] transition-colors cursor-pointer"
+                >
+                  <Paperclip className="w-4 h-4" />
+                </button>
+                <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#E0F2FE] text-[#1E40AF] text-xs font-medium">
+                  Live Code + Preview
+                </span>
+              </div>
+
+              <button
+                type="submit"
+                aria-label="Generate Website"
+                className="px-4 py-2 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+              >
+                <span>Generate Website</span>
+                <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+              </button>
             </div>
-            AI Optimized
-          </span>
-        </motion.div>
+          </div>
+        </form>
+
+        {/* Trusted-by Row (sits over the light horizon bottom) */}
+        <div className="mt-14 pt-6 flex flex-col md:flex-row items-center justify-between gap-6 text-left">
+          <p className="text-xs font-medium text-[#64748B] max-w-[190px] leading-relaxed text-center md:text-left">
+            Trusted by builders and teams all over the world
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
+            {TRUSTED_COMPANIES.map((brand) => (
+              <span
+                key={brand}
+                className="text-sm sm:text-base font-bold tracking-tight text-[#64748B] hover:text-[#4F46E5] transition-colors cursor-default"
+              >
+                {brand}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* Example Prompt Cards */}
+        <div className="mt-12 text-left">
+          <div className="flex items-center justify-between mb-3 px-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
+              Try an example prompt
+            </span>
+            <a
+              href="#examples"
+              className="text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA] transition-colors"
+            >
+              View all templates
+            </a>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {EXAMPLE_PROMPTS.map((item) => (
+              <button
+                key={item.title}
+                type="button"
+                onClick={() => handleSelectExample(item.prompt)}
+                className="group text-left p-4 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] hover:border-[#818CF8] shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3"
+              >
+                <div>
+                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E0F2FE] text-[#1E40AF] text-xs font-medium mb-2.5">
+                    {item.category}
+                  </span>
+                  <h2 className="text-sm font-semibold text-[#0F172A] group-hover:text-[#4F46E5] transition-colors mb-1">
+                    {item.title}
+                  </h2>
+                  <p className="text-xs text-[#64748B] line-clamp-2 leading-relaxed">
+                    {item.prompt}
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]">
+                  Use prompt
+                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
   );

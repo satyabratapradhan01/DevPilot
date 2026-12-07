@@ -1,43 +1,72 @@
-import { motion } from 'motion/react';
-import { ArrowRight, Zap } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
+import { Globe3D } from './ui/Globe3D';
+
+const GLOBAL_MARKERS = [
+  { lat: 40.7128, lng: -74.006, label: 'New York' },
+  { lat: 51.5074, lng: -0.1278, label: 'London' },
+  { lat: 35.6762, lng: 139.6503, label: 'Tokyo' },
+  { lat: -33.8688, lng: 151.2093, label: 'Sydney' },
+  { lat: 48.8566, lng: 2.3522, label: 'Paris' },
+  { lat: 28.6139, lng: 77.209, label: 'New Delhi' },
+  { lat: -22.9068, lng: -43.1729, label: 'Rio de Janeiro' },
+  { lat: 31.2304, lng: 121.4737, label: 'Shanghai' },
+  { lat: 25.2048, lng: 55.2708, label: 'Dubai' },
+  { lat: 1.3521, lng: 103.8198, label: 'Singapore' },
+  { lat: 37.5665, lng: 126.978, label: 'Seoul' },
+];
 
 export default function FinalCTA({ onGetStarted }) {
   return (
-    <section className="py-24 px-6">
-      <div className="max-w-5xl mx-auto">
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="relative glass p-12 md:p-20 rounded-[3rem] text-center overflow-hidden"
-        >
-          {/* Background Decorative Glow */}
-          <div className="absolute top-0 right-0 w-96 h-96 bg-brand-primary/10 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-brand-secondary/10 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2 pointer-events-none" />
+    <section className="py-24 px-6 bg-[#F8FAFC] border-t border-[#E2E8F0]">
+      <div className="max-w-7xl mx-auto">
+        <div className="relative min-h-[400px] w-full overflow-hidden rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] shadow-md">
+          <div className="relative z-10 p-8 sm:p-10 md:p-14 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E0F2FE] border border-[#E2E8F0] text-xs font-semibold text-[#1E40AF] mb-6">
+              <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" />
+              <span>Built for global teams</span>
+            </div>
 
-          <div className="relative z-10">
-            <Zap className="w-12 h-12 text-brand-primary mx-auto mb-8 animate-pulse" />
-            <h2 className="text-5xl md:text-7xl font-bold tracking-tighter mb-8 leading-none">
-              Ready to ship <br className="hidden md:block"/> at the speed of thought?
+            <h2 className="mb-4 text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight text-[#0F172A]">
+              Ready to build your site{' '}
+              <span className="block text-[#4F46E5]">without the wait?</span>
             </h2>
-            <p className="text-xl text-slate-500 max-w-2xl mx-auto mb-10 font-medium leading-relaxed">
-              Stop fighting with grid systems and browser inconsistencies. Build your next 
-              project with the precision of code and the speed of DevPilot.
+
+            <p className="mt-3 max-w-lg text-base md:text-lg text-[#64748B] leading-relaxed">
+              Start with a single prompt, refine in real time, and preview your working app in seconds.
             </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <button 
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button
+                type="button"
                 onClick={onGetStarted}
-                className="px-8 py-4 bg-white text-slate-950 font-bold rounded-2xl hover:bg-slate-200 transition-all flex items-center gap-2 group scale-100 hover:scale-105 active:scale-95 shadow-2xl shadow-white/10"
+                className="px-6 py-3 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm rounded-xl transition-colors inline-flex items-center gap-2 group shadow-sm cursor-pointer"
               >
-                Create Account Now
-                <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                Start for free
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </button>
-              <button className="text-slate-500 font-bold hover:text-white transition-colors">
-                Talk to Sales
-              </button>
+              <a
+                href="#features"
+                className="px-6 py-3 bg-[#FFFFFF] hover:bg-[#E0F2FE] text-[#0F172A] hover:text-[#1E40AF] font-semibold text-sm rounded-xl border border-[#E2E8F0] transition-colors inline-flex items-center"
+              >
+                Learn More
+              </a>
             </div>
           </div>
-        </motion.div>
+
+          {/* Interactive 3D Globe anchored at bottom-right */}
+          <div className="pointer-events-auto absolute -right-40 -bottom-44 size-[420px] sm:-right-28 sm:-bottom-48 sm:size-[480px] md:-right-20 md:-bottom-56 md:size-[580px] opacity-90 sm:opacity-100">
+            <Globe3D
+              className="h-full w-full"
+              markers={GLOBAL_MARKERS}
+              config={{
+                atmosphereColor: '#4F46E5',
+                atmosphereIntensity: 20,
+                bumpScale: 5,
+                autoRotateSpeed: 0.3,
+              }}
+            />
+          </div>
+        </div>
       </div>
     </section>
   );

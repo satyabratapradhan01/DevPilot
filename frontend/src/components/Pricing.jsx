@@ -1,66 +1,70 @@
-import { motion } from 'motion/react';
 import { Check } from 'lucide-react';
 import { PRICING_TIERS } from '../constants';
 
 export default function Pricing({ onSelectPlan }) {
   return (
-    <section id="pricing" className="py-24 px-6 relative overflow-hidden">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-[500px] bg-brand-secondary/5 blur-[120px] rounded-full pointer-events-none" />
-
+    <section id="pricing" className="py-24 px-6 relative bg-[#F8FAFC]">
       <div className="max-w-7xl mx-auto relative z-10 text-center">
         <div className="mb-16">
-          <h2 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight">Simple, Transparent <br className="hidden md:block"/>Infrastructure.</h2>
-          <p className="text-slate-500 max-w-xl mx-auto font-medium">Scale your AI operations with predictable costs and high-performance resources.</p>
+          <span className="inline-block px-3 py-1 rounded-full bg-[#E0F2FE] text-[#1E40AF] text-xs font-mono uppercase tracking-[0.15em] font-semibold mb-3">
+            Pricing
+          </span>
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 tracking-tight text-[#0F172A]">
+            Start free. Scale as you ship.
+          </h2>
+          <p className="text-[#64748B] max-w-xl mx-auto">
+            Transparent plans for solo makers, freelancers, and engineering teams.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {PRICING_TIERS.map((tier, i) => (
-            <motion.div
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+          {PRICING_TIERS.map((tier) => (
+            <div
               key={tier.name}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className={`p-8 rounded-[2.5rem] flex flex-col text-left transition-all ${
-                tier.highlighted 
-                ? 'bg-slate-900 border-2 border-white/10 scale-105 shadow-2xl shadow-white/5 relative z-10' 
-                : 'bg-black/50 border border-white/5'
+              className={`p-8 rounded-2xl flex flex-col text-left transition-all bg-[#FFFFFF] ${
+                tier.highlighted
+                  ? 'border-2 border-[#4F46E5] shadow-md relative z-10'
+                  : 'border border-[#E2E8F0] shadow-sm hover:shadow-md'
               }`}
             >
               {tier.highlighted && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-white text-slate-950 text-[10px] font-black uppercase tracking-widest py-1 px-4 rounded-full">
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#4F46E5] text-white text-xs font-bold uppercase tracking-wider py-1 px-4 rounded-full shadow-sm">
                   Most Popular
                 </div>
               )}
-              <div className="mb-8">
-                <h3 className="text-2xl font-bold mb-2">{tier.name}</h3>
-                <p className="text-slate-500 text-sm h-10 font-medium">{tier.description}</p>
-              </div>
-              
-              <div className="mb-8">
-                <span className="text-5xl font-bold text-white">{tier.price}</span>
-                {tier.price !== 'Custom' && <span className="text-slate-600 ml-2">/month</span>}
+              <div className="mb-6">
+                <h3 className="text-xl font-bold mb-2 text-[#0F172A]">{tier.name}</h3>
+                <p className="text-[#64748B] text-sm min-h-10">{tier.description}</p>
               </div>
 
-              <div className="space-y-4 mb-10 flex-1">
+              <div className="mb-8">
+                <span className="text-5xl font-bold text-[#0F172A]">{tier.price}</span>
+                {tier.price !== 'Custom' && (
+                  <span className="text-[#64748B] ml-2 text-sm">/month</span>
+                )}
+              </div>
+
+              <div className="space-y-3.5 mb-8 flex-1">
                 {tier.features.map((feature) => (
-                  <div key={feature} className="flex items-center gap-3 text-sm text-slate-400">
-                    <Check className="w-4 h-4 text-white/40 shrink-0" />
+                  <div key={feature} className="flex items-center gap-3 text-sm text-[#0F172A]">
+                    <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                     {feature}
                   </div>
                 ))}
               </div>
 
-              <button 
+              <button
+                type="button"
                 onClick={onSelectPlan}
-                className={`w-full py-4 rounded-2xl font-bold transition-all ${
-                tier.highlighted 
-                ? 'bg-white text-slate-950 hover:bg-slate-200' 
-                : 'bg-white/5 text-white hover:bg-white/10'
-              }`}>
+                className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-colors cursor-pointer ${
+                  tier.highlighted
+                    ? 'bg-[#4F46E5] hover:bg-[#4338CA] text-white shadow-sm'
+                    : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] hover:bg-[#E0F2FE] hover:text-[#1E40AF]'
+                }`}
+              >
                 {tier.cta}
               </button>
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

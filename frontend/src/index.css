@@ -1,67 +1,134 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
-@theme {
+:root {
+  --background: #F8FAFC;
+  --surface: #FFFFFF;
+  --primary: #4F46E5;
+  --primary-hover: #4338CA;
+  --accent: #818CF8;
+  --highlight: #E0F2FE;
+  --highlight-text: #1E40AF;
+  --foreground: #0F172A;
+  --muted: #64748B;
+  --border: #E2E8F0;
+  --success: #16A34A;
+  --error: #DC2626;
+}
+
+@theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --color-brand-primary: #38bdf8;
-  --color-brand-secondary: #818cf8;
-  --color-brand-accent: #2dd4bf;
-  
-  --color-bg-base: #000000;
-  --color-bg-card: #0a0a0a;
-  --color-bg-border: #1a1a1a;
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
+  --color-highlight-text: var(--highlight-text);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-error: var(--error);
+
+  --color-brand-primary: var(--primary);
+  --color-brand-hover: var(--primary-hover);
+  --color-brand-secondary: var(--accent);
+  --color-brand-accent: var(--highlight-text);
+  --color-highlight-bg: var(--highlight);
+  --color-bg-base: var(--background);
+  --color-bg-card: var(--surface);
+  --color-bg-border: var(--border);
+  --color-text-main: var(--foreground);
+  --color-text-muted: var(--muted);
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    @apply bg-bg-base text-slate-300 font-sans antialiased;
+    background-color: var(--background);
+    color: var(--foreground);
+    @apply font-sans antialiased;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply text-white tracking-tight;
+    @apply tracking-tight;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 }
 
 .glass {
-  @apply bg-black/40 backdrop-blur-2xl border border-white/5;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.06);
 }
 
 .text-gradient {
-  @apply bg-clip-text text-transparent bg-linear-to-b from-white to-white/60;
+  color: var(--primary);
+}
+
+.indigo-sky-hero {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 75% 50% at 50% 35%, rgba(129, 140, 248, 0.42), transparent 68%),
+    radial-gradient(ellipse 65% 40% at 50% 58%, rgba(224, 242, 254, 0.35), transparent 70%),
+    linear-gradient(
+      180deg,
+      #0F172A 0%,
+      #1E40AF 24%,
+      #4F46E5 50%,
+      #818CF8 66%,
+      #E0F2FE 84%,
+      #F8FAFC 100%
+    );
 }
 
 .grid-bg {
-  background-image: 
-    radial-gradient(circle at 2px 2px, rgba(255,255,255,0.03) 1px, transparent 0);
-  background-size: 24px 24px;
+  background-color: var(--background);
 }
 
 .glow {
-  box-shadow: 0 0 40px -10px var(--color-brand-primary);
+  box-shadow: 0 4px 12px -2px rgba(79, 70, 229, 0.22);
 }
 
 .pill-border {
-  @apply border border-white/10 rounded-full px-4 py-2 hover:bg-white/5 transition-colors;
+  border: 1px solid var(--border);
+  @apply rounded-full px-4 py-2 transition-colors;
+}
+
+.pill-border:hover {
+  background-color: var(--highlight);
 }
 
 .signup-input {
-  color: #f8fafc;
-  caret-color: #f8fafc;
+  color: var(--foreground);
+  caret-color: var(--primary);
 }
 
 .signup-input::placeholder {
-  color: #64748b;
+  color: var(--muted);
 }
 
 .signup-input:-webkit-autofill,
 .signup-input:-webkit-autofill:hover,
 .signup-input:-webkit-autofill:focus,
 .signup-input:-webkit-autofill:active {
-  -webkit-text-fill-color: #f8fafc;
-  box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.05) inset;
-  -webkit-box-shadow: 0 0 0 1000px rgba(255, 255, 255, 0.05) inset;
+  -webkit-text-fill-color: var(--foreground);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset;
   transition: background-color 9999s ease-out 0s;
 }
 
@@ -73,4 +140,3 @@
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
-

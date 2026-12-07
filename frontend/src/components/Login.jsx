@@ -1,11 +1,11 @@
-import { motion } from 'motion/react';
-import { Mail, KeyRound, ArrowLeft, Zap, Loader2, ShieldCheck } from 'lucide-react';
+import { Mail, KeyRound, ArrowLeft, Loader2, ShieldCheck } from 'lucide-react';
 import { FcGoogle } from 'react-icons/fc';
 import { FaGithub } from 'react-icons/fa';
 import { useState, useContext } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ApiContext } from '../context/ApiContext';
+import DevPilotLogo from './DevPilotLogo';
 
 export default function Login() {
   const location = useLocation();
@@ -60,27 +60,21 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen grid-bg flex items-center justify-center p-6">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-md"
-      >
+    <div className="min-h-screen bg-[#F8FAFC] grid-bg flex items-center justify-center p-6">
+      <div className="w-full max-w-md">
         <button
           onClick={() => (step === 2 ? setStep(1) : navigate('/'))}
-          className="mb-8 flex items-center gap-2 text-sm text-slate-500 hover:text-white transition-colors"
+          className="mb-6 flex items-center gap-2 text-sm text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           {step === 2 ? 'Change email' : 'Back to home'}
         </button>
 
-        <div className="glass p-8 md:p-10 rounded-[2.5rem]">
-          <div className="text-center mb-10">
-            <div className="w-12 h-12 bg-linear-to-br from-brand-primary to-brand-secondary rounded-2xl flex items-center justify-center mx-auto mb-6">
-              <Zap className="w-6 h-6 text-white fill-white" />
-            </div>
-            <h1 className="text-3xl font-bold mb-2">Welcome back.</h1>
-            <p className="text-slate-500">
+        <div className="bg-[#FFFFFF] border border-[#E2E8F0] shadow-md p-8 md:p-10 rounded-2xl">
+          <div className="text-center mb-8">
+            <DevPilotLogo className="w-14 h-14 mx-auto mb-4" />
+            <h1 className="text-3xl font-bold mb-2 text-[#0F172A]">Welcome back.</h1>
+            <p className="text-[#64748B] text-sm">
               {step === 1
                 ? 'Sign in with Google, GitHub, or Gmail OTP.'
                 : `Enter the 6-digit OTP sent to ${email}`}
@@ -89,11 +83,11 @@ export default function Login() {
 
           {step === 1 && (
             <>
-              <div className="space-y-4 mb-8">
+              <div className="space-y-3 mb-7">
                 <button
                   type="button"
                   onClick={() => (window.location.href = `${authUrl}/github`)}
-                  className="w-full flex items-center justify-center gap-3 py-3 border border-white/5 rounded-2xl hover:bg-white/5 transition-all font-medium"
+                  className="w-full flex items-center justify-center gap-3 py-3 bg-[#FFFFFF] border border-[#E2E8F0] text-[#0F172A] rounded-xl hover:bg-[#E0F2FE]/60 hover:border-[#818CF8] transition-all font-medium text-sm cursor-pointer"
                 >
                   <FaGithub className="w-5 h-5" />
                   Continue with GitHub
@@ -101,28 +95,28 @@ export default function Login() {
                 <button
                   type="button"
                   onClick={() => (window.location.href = `${authUrl}/google`)}
-                  className="w-full flex items-center justify-center gap-3 py-3 border border-white/5 rounded-2xl hover:bg-white/5 transition-all font-medium"
+                  className="w-full flex items-center justify-center gap-3 py-3 bg-[#FFFFFF] border border-[#E2E8F0] text-[#0F172A] rounded-xl hover:bg-[#E0F2FE]/60 hover:border-[#818CF8] transition-all font-medium text-sm cursor-pointer"
                 >
                   <FcGoogle className="w-5 h-5" />
                   Continue with Google
                 </button>
               </div>
 
-              <div className="relative mb-8 text-center text-xs font-mono text-slate-700 uppercase tracking-widest">
-                <span className="bg-bg-base px-4 relative z-10">or use gmail otp</span>
-                <div className="absolute top-1/2 left-0 right-0 h-px bg-white/5" />
+              <div className="relative mb-7 text-center text-xs font-mono text-[#64748B] uppercase tracking-widest">
+                <span className="bg-[#FFFFFF] px-4 relative z-10">or use gmail otp</span>
+                <div className="absolute top-1/2 left-0 right-0 h-px bg-[#E2E8F0]" />
               </div>
             </>
           )}
 
           {error && (
-            <div className="mb-4 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-2xl text-red-400 text-sm font-medium text-center">
+            <div role="alert" className="mb-4 px-4 py-3 bg-[#DC2626]/10 border border-[#DC2626]/25 rounded-xl text-[#DC2626] text-sm font-medium text-center">
               {error}
             </div>
           )}
 
           {success && (
-            <div className="mb-4 px-4 py-3 bg-green-500/10 border border-green-500/20 rounded-2xl text-green-400 text-sm font-medium text-center">
+            <div className="mb-4 px-4 py-3 bg-[#16A34A]/10 border border-[#16A34A]/25 rounded-xl text-[#16A34A] text-sm font-medium text-center">
               {success}
             </div>
           )}
@@ -130,19 +124,20 @@ export default function Login() {
           {step === 1 ? (
             <form className="space-y-4" onSubmit={handleSendOtp}>
               <div className="space-y-2">
-                <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">
+                <label htmlFor="login-email" className="block text-xs font-mono text-[#64748B] uppercase tracking-widest pl-1">
                   Gmail / Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
                   <input
+                    id="login-email"
                     type="email"
                     placeholder="name@gmail.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={loading}
                     required
-                    className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium"
+                    className="signup-input w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5] transition-all font-medium text-sm"
                   />
                 </div>
               </div>
@@ -150,7 +145,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading || !email.trim()}
-                className="w-full py-4 bg-white text-slate-950 font-bold rounded-2xl hover:bg-slate-200 transition-all shadow-xl shadow-white/10 mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-3.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold rounded-xl transition-all shadow-md shadow-[#4F46E5]/20 mt-2 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-sm"
               >
                 {loading ? (
                   <>
@@ -165,12 +160,13 @@ export default function Login() {
           ) : (
             <form className="space-y-4" onSubmit={handleVerifyOtp}>
               <div className="space-y-2">
-                <label className="text-xs font-mono text-slate-500 uppercase tracking-widest pl-1">
+                <label htmlFor="login-otp" className="block text-xs font-mono text-[#64748B] uppercase tracking-widest pl-1">
                   6-Digit OTP
                 </label>
                 <div className="relative">
-                  <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600" />
+                  <KeyRound className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#64748B]" />
                   <input
+                    id="login-otp"
                     type="text"
                     placeholder="Enter 6-digit OTP"
                     value={otp}
@@ -178,7 +174,7 @@ export default function Login() {
                     disabled={loading}
                     maxLength={6}
                     required
-                    className="signup-input w-full bg-white/5 border border-white/5 rounded-2xl py-3 pl-12 pr-4 focus:outline-none focus:ring-2 focus:ring-brand-primary/50 transition-all font-medium tracking-[0.3em] text-center"
+                    className="signup-input w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl py-3 pl-11 pr-4 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/30 focus:border-[#4F46E5] transition-all font-medium tracking-[0.3em] text-center text-sm"
                   />
                 </div>
               </div>
@@ -186,7 +182,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading || !otp.trim()}
-                className="w-full py-4 bg-white text-slate-950 font-bold rounded-2xl hover:bg-slate-200 transition-all shadow-xl shadow-white/10 mt-4 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-3.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold rounded-xl transition-all shadow-md shadow-[#4F46E5]/20 mt-2 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer text-sm"
               >
                 {loading ? (
                   <>
@@ -205,24 +201,24 @@ export default function Login() {
                 type="button"
                 onClick={handleSendOtp}
                 disabled={loading}
-                className="w-full text-xs text-slate-500 hover:text-white transition-colors mt-2"
+                className="w-full text-xs text-[#64748B] hover:text-[#4F46E5] transition-colors mt-2 cursor-pointer"
               >
                 Didn't receive it? Resend OTP
               </button>
             </form>
           )}
 
-          <p className="mt-8 text-center text-sm text-slate-500">
+          <p className="mt-7 text-center text-sm text-[#64748B]">
             Don't have an account?{' '}
             <button
               onClick={() => navigate('/signup')}
-              className="text-white hover:text-brand-primary transition-colors font-medium"
+              className="text-[#4F46E5] hover:text-[#4338CA] transition-colors font-semibold cursor-pointer"
             >
               Sign up free
             </button>
           </p>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

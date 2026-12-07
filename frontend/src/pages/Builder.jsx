@@ -1,4 +1,3 @@
-import { motion } from 'motion/react';
 import {
   Plus,
   Send,
@@ -11,11 +10,10 @@ import {
   CheckCircle2,
   Circle,
   Clock,
-  Terminal,
   Loader2,
-  Zap,
   FileEdit,
-  Eye,
+  FolderTree,
+  Code2,
   MessageCircle,
 } from 'lucide-react';
 import { useState, useEffect, useContext, useRef } from 'react';
@@ -26,7 +24,39 @@ import { ApiContext } from '../context/ApiContext';
 import { parseXml, StepType } from '../utils/parseXml';
 import { useWebContainer } from '../hooks/useWebContainer';
 
+import FileExplorer from '../components/builder/FileExplorer';
 import TabView from '../components/builder/TabView';
+import DevPilotLogo from '../components/DevPilotLogo';
+
+function findFileByPath(items, targetPath) {
+  const normalized = targetPath?.startsWith('/') ? targetPath : `/${targetPath}`;
+  for (const item of items) {
+    if (item.type === 'file' && item.path === normalized) {
+      return item;
+    }
+    if (item.type === 'folder' && item.children) {
+      const found = findFileByPath(item.children, normalized);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function findDefaultFile(items) {
+  const preferred = ['/src/App.tsx', '/src/App.jsx', '/src/index.css', '/package.json'];
+  for (const p of preferred) {
+    const match = findFileByPath(items, p);
+    if (match) return match;
+  }
+  for (const item of items) {
+    if (item.type === 'file') return item;
+    if (item.type === 'folder' && item.children) {
+      const nested = findDefaultFile(item.children);
+      if (nested) return nested;
+    }
+  }
+  return null;
+}
 
 // ─── Main Builder Page ─────────────────────────────────────────
 export default function Builder() {
@@ -47,8 +77,9 @@ export default function Builder() {
   const [files, setFiles] = useState([]);
   const [selectedFile, setSelectedFile] = useState(null);
   const [activeTab, setActiveTab] = useState('code');
-  const [showChat, setShowChat] = useState(true);
-  const [stepsExpanded, setStepsExpanded] = useState(false);
+  const [showFileExplorer, setShowFileExplorer] = useState(true);
+  const [mobilePanel, setMobilePanel] = useState('chat'); // 'chat' | 'files' | 'workspace'
+  const [stepsExpanded, setStepsExpanded] = useState(true);
 
   // Follow-up chat state
   const [userPrompt, setUserPrompt] = useState('');
@@ -58,6 +89,7 @@ export default function Builder() {
     { role: 'user', content: prompt },
   ]);
   const pendingScriptsRef = useRef([]);
+  const needsMountRef = useRef(false);
   // ── Parse initial steps ──────────────────────────────────────
   useEffect(() => {
     const initialSteps = [];
@@ -148,7 +180,9 @@ export default function Builder() {
       });
 
     if (updateHappened) {
+      needsMountRef.current = true;
       setFiles(originalFiles);
+      setSelectedFile((prev) => prev || findDefaultFile(originalFiles));
       setSteps((prev) =>
         prev.map((s) => ({
           ...s,
@@ -160,7 +194,8 @@ export default function Builder() {
 
   // ── Mount files into WebContainer ────────────────────────────
   useEffect(() => {
-  if (!webcontainer || files.length === 0) return;
+  if (!webcontainer || files.length === 0 || !needsMountRef.current) return;
+  needsMountRef.current = false;
 
   const createMountStructure = (fileItems) => {
       const mountStructure = {};
@@ -297,198 +332,262 @@ export default function Builder() {
     }
   };
 
-  // Count completed/total steps
+  // Count completed/total steps & build status
   const completedSteps = steps.filter((s) => s.status === 'completed').length;
   const totalSteps = steps.length;
+  const progressPercent = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
+  const isGenerating = loading || (totalSteps > 0 && completedSteps < totalSteps);
+
+  const handleSelectFile = (file) => {
+    setSelectedFile(file);
+    setActiveTab('code');
+    setMobilePanel('workspace');
+  };
+
+  const handleOpenStepFile = (stepPath) => {
+    const matched = findFileByPath(files, stepPath);
+    if (matched) {
+      handleSelectFile(matched);
+    }
+  };
 
   return (
-    <div className="flex flex-col h-screen bg-[#070707] text-slate-400 overflow-hidden font-sans">
+    <div className="flex flex-col h-screen bg-[#F8FAFC] text-[#0F172A] overflow-hidden font-sans">
       {/* ═══ Header ═══════════════════════════════════════════════ */}
-      <header className="h-12 border-b border-white/5 flex items-center justify-between px-3 bg-[#0a0a0a] z-20 flex-shrink-0">
-        <div className="flex items-center gap-3">
+      <header className="h-12 border-b border-[#E2E8F0] flex items-center justify-between px-4 bg-[#FFFFFF] z-20 flex-shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
           <button
+            type="button"
             onClick={() => navigate('/dashboard')}
-            className="p-1.5 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-colors"
+            aria-label="Back to dashboard"
+            className="p-1.5 hover:bg-[#F8FAFC] rounded-lg text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
           >
             <ChevronLeft size={16} />
           </button>
 
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-brand-primary/10 flex items-center justify-center">
-              <Zap size={14} className="text-brand-primary" />
-            </div>
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="text-white font-semibold text-sm truncate max-w-[250px]">
-                {prompt.slice(0, 50)}{prompt.length > 50 ? '...' : ''}
+          <div className="flex items-center gap-2.5 min-w-0">
+            <DevPilotLogo className="w-7 h-7 flex-shrink-0" />
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[#0F172A] font-semibold text-sm truncate max-w-[160px] sm:max-w-[280px]">
+                {prompt ? `${prompt.slice(0, 50)}${prompt.length > 50 ? '...' : ''}` : 'DevPilot Workspace'}
               </span>
-              <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-brand-primary/10 text-brand-primary text-[10px] font-bold border border-brand-primary/20">
-                <div className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse" />
-                Live
-              </div>
+              <span
+                className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border border-[#E2E8F0] ${
+                  isGenerating
+                    ? 'bg-[#E0F2FE] text-[#1E40AF]'
+                    : 'bg-[#FFFFFF] text-[#16A34A]'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    isGenerating ? 'bg-[#4F46E5]' : 'bg-[#16A34A]'
+                  }`}
+                />
+                {isGenerating ? 'Generating...' : 'Ready'}
+              </span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setShowChat(!showChat)}
-            className={`lg:hidden p-2 rounded-lg transition-all ${showChat
-                ? 'bg-brand-primary/10 text-brand-primary'
-                : 'text-slate-500 hover:text-white'
-              }`}
+            type="button"
+            aria-label="Workspace settings"
+            className="hidden md:block p-2 hover:bg-[#F8FAFC] rounded-lg text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
           >
-            <Terminal size={16} />
-          </button>
-          <button className="hidden md:block p-2 hover:bg-white/5 rounded-lg text-slate-500 hover:text-white transition-all">
             <Settings size={16} />
           </button>
-          <div className="hidden md:block h-4 w-px bg-white/5" />
-          <button className="hidden sm:flex items-center gap-2 px-3 py-1.5 h-8 bg-white/5 hover:bg-white/10 text-xs font-semibold text-white rounded-lg transition-all border border-white/5">
+          <div className="hidden md:block h-4 w-px bg-[#E2E8F0]" />
+          <button
+            type="button"
+            className="hidden sm:flex items-center gap-2 px-3 py-1.5 h-8 bg-[#FFFFFF] hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] rounded-lg transition-colors border border-[#E2E8F0] cursor-pointer"
+          >
             <Share2 size={14} />
             <span className="hidden md:inline">Share</span>
           </button>
-          <button className="flex items-center gap-2 px-3 py-1.5 h-8 bg-brand-primary text-black font-bold text-xs rounded-lg hover:bg-opacity-90 transition-all glow">
+          <button
+            type="button"
+            className="flex items-center gap-2 px-3.5 py-1.5 h-8 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs rounded-lg transition-colors shadow-sm cursor-pointer"
+          >
             <Rocket size={14} />
-            <span className="hidden xs:inline">Publish</span>
+            <span>Publish</span>
           </button>
         </div>
       </header>
 
-      {/* ═══ Main Layout ══════════════════════════════════════════ */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* ── Chat Panel (Left) ─────────────────────────────────── */}
-        <div
-          className={`fixed inset-y-0 left-0 z-30 w-full lg:w-[380px] lg:relative lg:translate-x-0 border-r border-white/5 flex flex-col bg-[#070707] transition-transform duration-300 flex-shrink-0 ${showChat ? 'translate-x-0' : '-translate-x-full'
-            }`}
-        >
-          {/* Mobile header */}
-          <div className="lg:hidden p-3 border-b border-white/5 flex items-center justify-between">
-            <span className="text-xs font-bold text-white uppercase tracking-widest">
-              DevPilot Chat
-            </span>
+      {/* ═══ Mobile / Tablet 3-Panel Switcher ═════════════════════ */}
+      <div className="lg:hidden px-3 py-2 bg-[#FFFFFF] border-b border-[#E2E8F0] grid grid-cols-3 gap-1.5 flex-shrink-0">
+        {[
+          { id: 'chat', label: 'AI & Steps', icon: MessageCircle },
+          { id: 'files', label: 'Files', icon: FolderTree },
+          { id: 'workspace', label: 'Workspace', icon: Code2 },
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = mobilePanel === item.id;
+          return (
             <button
-              onClick={() => setShowChat(false)}
-              className="p-1 hover:bg-white/5 rounded-lg"
+              key={item.id}
+              type="button"
+              onClick={() => setMobilePanel(item.id)}
+              className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-[#4F46E5] text-white shadow-xs'
+                  : 'bg-[#F8FAFC] text-[#64748B] border border-[#E2E8F0] hover:text-[#0F172A]'
+              }`}
             >
-              <ChevronLeft size={16} />
+              <Icon size={13} />
+              {item.label}
             </button>
+          );
+        })}
+      </div>
+
+      {/* ═══ Three-Panel Workspace ════════════════════════════════ */}
+      <div className="flex-1 flex overflow-hidden lg:p-3 lg:gap-3 bg-[#F8FAFC]">
+        {/* ── Panel 1 (Left): AI Steps, Progress & Chat Input ──── */}
+        <section
+          aria-label="AI assistant and generation steps"
+          className={`${
+            mobilePanel === 'chat' ? 'flex' : 'hidden'
+          } lg:flex w-full lg:w-[330px] xl:w-[360px] flex-shrink-0 bg-[#FFFFFF] lg:rounded-2xl lg:border lg:border-[#E2E8F0] lg:shadow-sm flex-col overflow-hidden`}
+        >
+          {/* Progress & Status Header */}
+          <div className="p-3.5 border-b border-[#E2E8F0] bg-[#FFFFFF]">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    isGenerating ? 'bg-[#4F46E5]' : 'bg-[#16A34A]'
+                  }`}
+                />
+                <span className="text-xs font-bold text-[#0F172A]">
+                  {isGenerating
+                    ? 'Generating Workspace...'
+                    : totalSteps > 0
+                    ? 'Build Ready'
+                    : 'AI Assistant'}
+                </span>
+              </div>
+              <span className="px-2 py-0.5 rounded-full bg-[#E0F2FE] text-[#1E40AF] text-xs font-semibold">
+                {completedSteps}/{totalSteps} steps ({progressPercent}%)
+              </span>
+            </div>
+            <div
+              role="progressbar"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              className="w-full h-1.5 rounded-full bg-[#E0F2FE] overflow-hidden"
+            >
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  progressPercent === 100 && !loading ? 'bg-[#16A34A]' : 'bg-[#4F46E5]'
+                }`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
           </div>
 
-          {/* Chat content */}
-          <div className="flex-1 overflow-y-auto p-5 space-y-5 scrollbar-hide">
-            {/* Steps Summary */}
-            {/* User's prompt bubble */}
+          {/* Scrollable Steps & Chat History */}
+          <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-hide">
             {prompt && (
               <div className="flex justify-end">
-                <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tr-sm px-4 py-2.5 max-w-[85%] text-white text-sm font-medium">
+                <div className="bg-[#E0F2FE] border border-[#E2E8F0] rounded-2xl rounded-tr-sm px-3.5 py-2.5 max-w-[90%] text-[#0F172A] text-sm font-medium">
                   {prompt}
                 </div>
               </div>
             )}
 
-            {/* DevPilot response with steps */}
             {steps.length > 0 && (
-              <div className="space-y-4">
-                {/* Brand label */}
-                <div className="text-white font-black text-sm italic">
-                  DevPilot
-                </div>
-
-                {/* ── Collapsible Actions Card ─────────────── */}
+              <div className="space-y-3">
                 <button
+                  type="button"
                   onClick={() => setStepsExpanded(!stepsExpanded)}
-                  className="w-full flex items-center justify-between px-4 py-3 border border-white/10 rounded-xl hover:border-white/20 transition-colors group"
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-xl hover:border-[#818CF8] transition-colors group cursor-pointer"
                 >
-                  <div className="flex items-center gap-2.5">
-                    <MessageCircle size={16} className="text-slate-500" />
-                    <span className="text-sm text-slate-300 font-medium">
-                      <span className="text-white font-semibold">{totalSteps}</span>{' '}
-                      {completedSteps === totalSteps ? 'actions taken' : 'actions in progress...'}
+                  <div className="flex items-center gap-2">
+                    <MessageCircle size={15} className="text-[#4F46E5]" />
+                    <span className="text-xs text-[#64748B] font-medium">
+                      <span className="text-[#0F172A] font-semibold">{totalSteps}</span>{' '}
+                      {completedSteps === totalSteps ? 'AI steps completed' : 'AI steps running...'}
                     </span>
                     {completedSteps < totalSteps && (
-                      <div className="w-3 h-3 rounded-full border-2 border-brand-primary border-t-transparent animate-spin" />
+                      <div className="w-3 h-3 rounded-full border-2 border-[#4F46E5] border-t-transparent animate-spin" />
                     )}
                   </div>
                   {stepsExpanded ? (
-                    <ChevronUp size={16} className="text-slate-500 group-hover:text-white transition-colors" />
+                    <ChevronUp size={15} className="text-[#64748B] group-hover:text-[#0F172A]" />
                   ) : (
-                    <ChevronDown size={16} className="text-slate-500 group-hover:text-white transition-colors" />
+                    <ChevronDown size={15} className="text-[#64748B] group-hover:text-[#0F172A]" />
                   )}
                 </button>
 
-                {/* ── Expanded Steps List ──────────────────── */}
                 {stepsExpanded && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="border border-white/10 rounded-xl overflow-hidden"
-                  >
-                    <div className="max-h-[40vh] overflow-y-auto scrollbar-hide divide-y divide-white/5">
+                  <div className="border border-[#E2E8F0] bg-[#FFFFFF] rounded-xl overflow-hidden shadow-xs">
+                    <div className="max-h-64 overflow-y-auto scrollbar-hide divide-y divide-[#E2E8F0]">
                       {steps.map((step, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/[0.02] transition-colors"
+                          className="flex items-center gap-2.5 px-3 py-2 hover:bg-[#F8FAFC] transition-colors"
                         >
-                          {/* Step icon */}
                           {step.status === 'completed' ? (
                             step.title?.startsWith('Create') ? (
-                              <FileEdit size={14} className="text-slate-500 flex-shrink-0" />
+                              <FileEdit size={13} className="text-[#16A34A] flex-shrink-0" />
                             ) : (
-                              <CheckCircle2 size={14} className="text-slate-500 flex-shrink-0" />
+                              <CheckCircle2 size={13} className="text-[#16A34A] flex-shrink-0" />
                             )
                           ) : step.status === 'in-progress' ? (
-                            <div className="w-3.5 h-3.5 rounded-full border-2 border-brand-primary border-t-transparent animate-spin flex-shrink-0" />
+                            <div className="w-3 h-3 rounded-full border-2 border-[#4F46E5] border-t-transparent animate-spin flex-shrink-0" />
                           ) : (
-                            <Circle size={14} className="text-slate-700 flex-shrink-0" />
+                            <Circle size={13} className="text-[#64748B] flex-shrink-0" />
                           )}
 
-                          {/* Action label */}
-                          <span className="text-[13px] text-slate-400 font-medium flex-shrink-0">
-                            {step.title?.startsWith('Create') ? 'Wrote' : step.title?.split(' ')[0] || 'Action'}
+                          <span className="text-xs text-[#0F172A] font-medium flex-shrink-0">
+                            {step.title?.startsWith('Create') ? 'Wrote' : step.title?.split(' ')[0] || 'Step'}
                           </span>
 
-                          {/* File path as code tag */}
-                          {step.path && (
-                            <code className="text-[12px] bg-white/5 text-slate-300 px-1.5 py-0.5 rounded font-mono truncate">
+                          {step.path ? (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenStepFile(step.path)}
+                              className="text-xs bg-[#E0F2FE] hover:bg-[#4F46E5] text-[#1E40AF] hover:text-white px-2 py-0.5 rounded font-mono truncate transition-colors cursor-pointer"
+                            >
                               {step.path}
-                            </code>
-                          )}
-                          {!step.path && step.title && (
-                            <span className="text-[12px] text-slate-500 truncate">
-                              {step.title}
-                            </span>
+                            </button>
+                          ) : (
+                            step.title && (
+                              <span className="text-xs text-[#64748B] truncate">
+                                {step.title}
+                              </span>
+                            )
                           )}
                         </div>
                       ))}
                     </div>
-                  </motion.div>
+                  </div>
                 )}
 
-                {/* ── Build Status Text ───────────────────── */}
                 {completedSteps === totalSteps && totalSteps > 0 && (
-                  <p className="text-sm text-slate-400 leading-relaxed">
-                    Build succeeds. The dev server is already running — open the preview to use it.
-                  </p>
+                  <div className="px-3 py-2 rounded-xl bg-[#16A34A]/10 border border-[#16A34A]/20 text-xs text-[#16A34A] font-medium">
+                    Build complete — inspect code or switch to Preview.
+                  </div>
                 )}
               </div>
             )}
 
-            {/* Chat history (follow-up messages) */}
             {chatHistory.length > 1 && (
-              <div className="space-y-3 border-t border-white/5 pt-5">
+              <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
                 {chatHistory.slice(1).map((msg, i) => (
                   <div
                     key={i}
-                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'
-                      }`}
+                    className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
                   >
                     {msg.role === 'user' ? (
-                      <div className="bg-white/5 border border-white/10 rounded-2xl rounded-tr-sm p-3 max-w-[90%] text-white text-sm font-medium">
+                      <div className="bg-[#E0F2FE] border border-[#E2E8F0] rounded-2xl rounded-tr-sm p-3 max-w-[90%] text-[#0F172A] text-sm font-medium">
                         {msg.content}
                       </div>
                     ) : (
-                      <div className="bg-brand-primary/5 border border-brand-primary/10 rounded-2xl rounded-tl-sm p-3 max-w-[90%] text-slate-300 text-sm">
+                      <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-2xl rounded-tl-sm p-3 max-w-[90%] text-[#0F172A] text-sm">
                         {msg.content}
                       </div>
                     )}
@@ -498,65 +597,99 @@ export default function Builder() {
             )}
           </div>
 
-          {/* Follow-up prompt input */}
-          <div className="p-3 border-t border-white/5 bg-[#0a0a0a]">
-            <div className="relative group">
-              <div className="absolute -inset-0.5 bg-linear-to-r from-brand-primary/20 to-brand-secondary/20 rounded-xl blur opacity-0 group-focus-within:opacity-100 transition-opacity" />
-              <div className="relative bg-[#0d0d0d] border border-white/10 rounded-xl p-3 flex flex-col gap-2">
-                <textarea
-                  value={userPrompt}
-                  onChange={(e) => setUserPrompt(e.target.value)}
-                  placeholder="Ask DevPilot to modify the code..."
-                  className="w-full h-16 bg-transparent text-slate-200 placeholder:text-slate-600 resize-none px-1 py-1 focus:outline-none text-sm font-medium"
-                  disabled={loading}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                      handleFollowUpChat();
-                    }
-                  }}
-                />
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <button className="p-1.5 hover:bg-white/5 rounded-lg text-slate-600 transition-colors">
-                      <Plus size={14} />
-                    </button>
-                    <button className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-white/5 text-[10px] font-mono text-slate-600">
-                      Standard{' '}
-                      <ChevronLeft size={10} className="-rotate-90" />
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button className="flex items-center gap-1.5 text-[10px] font-mono text-slate-700">
-                      <Clock size={11} /> Plan
-                    </button>
-                    <button
-                      onClick={handleFollowUpChat}
-                      disabled={!userPrompt.trim() || loading}
-                      className="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center text-slate-600 hover:bg-brand-primary hover:text-black transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      {loading ? (
-                        <Loader2 size={13} className="animate-spin" />
-                      ) : (
-                        <Send size={13} />
-                      )}
-                    </button>
-                  </div>
+          {/* Chat Input Area */}
+          <div className="p-3 border-t border-[#E2E8F0] bg-[#F8FAFC]">
+            <div className="bg-[#FFFFFF] border border-[#E2E8F0] focus-within:border-[#4F46E5] rounded-xl p-3 flex flex-col gap-2 shadow-xs transition-colors">
+              <label htmlFor="builder-followup" className="sr-only">
+                Ask DevPilot to modify the code
+              </label>
+              <textarea
+                id="builder-followup"
+                value={userPrompt}
+                onChange={(e) => setUserPrompt(e.target.value)}
+                placeholder="Ask DevPilot to update the website..."
+                className="w-full h-16 bg-transparent text-[#0F172A] placeholder:text-[#64748B] resize-none px-1 py-0.5 focus:outline-none text-sm font-medium"
+                disabled={loading}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                    handleFollowUpChat();
+                  }
+                }}
+              />
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    aria-label="Add context"
+                    className="p-1.5 hover:bg-[#F8FAFC] rounded-lg text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-[#F8FAFC] text-xs font-mono text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
+                  >
+                    Standard
+                  </button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-mono text-[#64748B]">
+                    <Clock size={12} /> Ctrl+Enter
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Send follow-up prompt"
+                    onClick={handleFollowUpChat}
+                    disabled={!userPrompt.trim() || loading}
+                    className="w-8 h-8 rounded-lg bg-[#4F46E5] hover:bg-[#4338CA] flex items-center justify-center text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {loading ? (
+                      <Loader2 size={14} className="animate-spin" />
+                    ) : (
+                      <Send size={14} />
+                    )}
+                  </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* ── Right Panel (TabView) ─────────────────────────────── */}
-        <TabView
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-          files={files}
-          selectedFile={selectedFile}
-          onFileClick={setSelectedFile}
-          webContainer={webcontainer}
-          onCodeChange={handleCodeChange}
-        />
+        {/* ── Panel 2 (Middle): Persistent File Explorer ─────────── */}
+        <aside
+          aria-label="Project files"
+          className={`${
+            mobilePanel === 'files' ? 'flex' : 'hidden'
+          } ${
+            showFileExplorer ? 'lg:flex' : 'lg:hidden'
+          } w-full lg:w-[230px] xl:w-[250px] flex-shrink-0 bg-[#FFFFFF] lg:rounded-2xl lg:border lg:border-[#E2E8F0] lg:shadow-sm flex-col overflow-hidden`}
+        >
+          <FileExplorer
+            files={files}
+            selectedFile={selectedFile}
+            onFileClick={handleSelectFile}
+          />
+        </aside>
+
+        {/* ── Panel 3 (Right): Code Editor & Website Preview ───── */}
+        <main
+          aria-label="Code editor and website preview"
+          className={`${
+            mobilePanel === 'workspace' ? 'flex' : 'hidden'
+          } lg:flex flex-1 min-w-0 bg-[#FFFFFF] lg:rounded-2xl lg:border lg:border-[#E2E8F0] lg:shadow-sm flex-col overflow-hidden`}
+        >
+          <TabView
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            files={files}
+            selectedFile={selectedFile}
+            onFileClick={handleSelectFile}
+            webContainer={webcontainer}
+            onCodeChange={handleCodeChange}
+            showFileExplorer={showFileExplorer}
+            onToggleFileExplorer={() => setShowFileExplorer((prev) => !prev)}
+          />
+        </main>
       </div>
     </div>
   );

@@ -1,58 +1,101 @@
-import { Zap } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import DevPilotLogo from './DevPilotLogo';
+
+const FOOTER_COLUMNS = [
+  {
+    title: 'Pages',
+    links: [
+      { label: 'Examples', href: '#examples' },
+      { label: 'Features', href: '#features' },
+      { label: 'Pricing', href: '#pricing' },
+      { label: 'Workspace', to: '/dashboard' },
+    ],
+  },
+  {
+    title: 'Socials',
+    links: [
+      { label: 'GitHub', href: 'https://github.com' },
+      { label: 'Discord', href: '#' },
+      { label: 'Twitter', href: '#' },
+      { label: 'LinkedIn', href: '#' },
+    ],
+  },
+  {
+    title: 'Legal',
+    links: [
+      { label: 'Privacy Policy', href: '#' },
+      { label: 'Terms of Service', href: '#' },
+      { label: 'Cookie Policy', href: '#' },
+    ],
+  },
+  {
+    title: 'Register',
+    links: [
+      { label: 'Sign Up', to: '/signup' },
+      { label: 'Login', to: '/login' },
+      { label: 'Dashboard', to: '/dashboard' },
+    ],
+  },
+];
 
 export default function Footer() {
   return (
-    <footer className="py-20 px-6 border-t border-white/5 bg-slate-950">
-      <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between gap-12">
-        <div className="max-w-xs">
-          <div className="flex items-center gap-2 mb-6">
-            <div className="w-8 h-8 bg-linear-to-br from-brand-primary to-brand-secondary rounded-lg flex items-center justify-center">
-              <Zap className="w-5 h-5 text-white fill-white" />
+    <footer className="pt-16 pb-10 px-6 border-t border-[#E2E8F0] bg-[#FFFFFF] overflow-hidden">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col md:flex-row justify-between gap-12">
+          {/* Brand + Copyright */}
+          <div className="max-w-xs">
+            <div className="flex items-center gap-2.5 mb-3">
+              <DevPilotLogo className="w-7 h-7" />
+              <span className="font-bold text-base tracking-tight text-[#0F172A]">DevPilot</span>
             </div>
-            <span className="font-bold text-xl tracking-tighter text-white">DEVPILOT</span>
+            <p className="text-sm text-[#64748B]">
+              © copyright DevPilot 2026. All rights reserved.
+            </p>
           </div>
-          <p className="text-slate-500 text-sm leading-relaxed">
-            DevPilot is the code-first website builder for the next generation of 
-            technical teams and independent developers.
-          </p>
+
+          {/* Four Link Columns */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-10 lg:gap-14">
+            {FOOTER_COLUMNS.map((col) => (
+              <div key={col.title}>
+                <h4 className="text-sm font-semibold text-[#0F172A] mb-4">{col.title}</h4>
+                <ul className="space-y-3 text-sm text-[#64748B]">
+                  {col.links.map((item) => (
+                    <li key={item.label}>
+                      {item.to ? (
+                        <Link
+                          to={item.to}
+                          className="hover:text-[#4F46E5] transition-colors"
+                        >
+                          {item.label}
+                        </Link>
+                      ) : (
+                        <a
+                          href={item.href}
+                          className="hover:text-[#4F46E5] transition-colors"
+                          {...(item.href.startsWith('http')
+                            ? { target: '_blank', rel: 'noreferrer' }
+                            : {})}
+                        >
+                          {item.label}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-12">
-          <div>
-            <h4 className="text-white font-bold mb-6 text-sm uppercase tracking-widest">Platform</h4>
-            <ul className="space-y-4 text-sm text-slate-500">
-              <li><a href="#" className="hover:text-white transition-colors">Features</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Security</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Integrations</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Changelog</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-white font-bold mb-6 text-sm uppercase tracking-widest">Resources</h4>
-            <ul className="space-y-4 text-sm text-slate-500">
-              <li><a href="#" className="hover:text-white transition-colors">Documentation</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Guides</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">API Reference</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Community</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-white font-bold mb-6 text-sm uppercase tracking-widest">Legal</h4>
-            <ul className="space-y-4 text-sm text-slate-500">
-              <li><a href="#" className="hover:text-white transition-colors">Terms of Service</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Privacy Policy</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">License</a></li>
-            </ul>
-          </div>
-        </div>
-      </div>
-      
-      <div className="max-w-7xl mx-auto mt-20 pt-8 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-mono text-slate-600 uppercase tracking-widest">
-        <span>© 2026 DevPilot Systems Inc. All rights reserved.</span>
-        <div className="flex gap-8">
-          <a href="#" className="hover:text-brand-primary transition-colors">Twitter</a>
-          <a href="#" className="hover:text-brand-primary transition-colors">GitHub</a>
-          <a href="#" className="hover:text-brand-primary transition-colors">Discord</a>
+        {/* Oversized Subtle Brand Wordmark */}
+        <div
+          aria-hidden="true"
+          className="mt-16 pt-4 text-center select-none pointer-events-none"
+        >
+          <span className="text-6xl sm:text-8xl md:text-[10rem] lg:text-[12rem] font-extrabold tracking-tight leading-none bg-linear-to-b from-[#E2E8F0] to-[#F8FAFC] bg-clip-text text-transparent">
+            DevPilot
+          </span>
         </div>
       </div>
     </footer>
