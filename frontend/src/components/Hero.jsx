@@ -34,7 +34,7 @@ export default function Hero({ onPromptSubmit }) {
           DevPilot turns one prompt into a working React or Node project, with live code, a running preview and chat to refine it.
         </p>
 
-        <div className="mt-8 sm:mt-10 max-w-[640px] mx-auto">
+        <div className="mt-8 sm:mt-10 max-w-[740px] mx-auto">
           <PromptComposer id="hero-prompt" variant="sky" onSubmit={onPromptSubmit} />
         </div>
       </div>

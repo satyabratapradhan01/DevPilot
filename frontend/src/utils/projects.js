@@ -36,8 +36,30 @@ export function loadProject(id) {
   }
 }
 
+const thumbKey = (id) => `devpilot.thumb.v1.${id}`;
+
+/** A small JPEG of the running app, shown on the project card. */
+export function loadThumb(id) {
+  try {
+    return localStorage.getItem(thumbKey(id));
+  } catch {
+    return null;
+  }
+}
+
+export function saveThumb(id, dataUrl) {
+  try {
+    localStorage.setItem(thumbKey(id), dataUrl);
+    window.dispatchEvent(new Event('devpilot:projects'));
+    return true;
+  } catch {
+    return false; // out of space: the card falls back to its icon
+  }
+}
+
 export function deleteProject(id) {
   localStorage.removeItem(itemKey(id));
+  localStorage.removeItem(thumbKey(id));
   writeIndex(readIndex().filter((p) => p.id !== id));
   window.dispatchEvent(new Event('devpilot:projects'));
 }
@@ -63,7 +85,10 @@ export function saveProject(project) {
       localStorage.setItem(itemKey(project.id), body);
       const list = [meta, ...readIndex().filter((p) => p.id !== project.id)];
       const keep = list.slice(0, MAX_PROJECTS);
-      list.slice(MAX_PROJECTS).forEach((p) => localStorage.removeItem(itemKey(p.id)));
+      list.slice(MAX_PROJECTS).forEach((p) => {
+        localStorage.removeItem(itemKey(p.id));
+        localStorage.removeItem(thumbKey(p.id));
+      });
       writeIndex(keep);
       window.dispatchEvent(new Event('devpilot:projects'));
       return true;
@@ -72,6 +97,7 @@ export function saveProject(project) {
       const oldest = others[others.length - 1];
       if (!oldest) return false;
       localStorage.removeItem(itemKey(oldest.id));
+      localStorage.removeItem(thumbKey(oldest.id));
       writeIndex(readIndex().filter((p) => p.id !== oldest.id));
     }
   }

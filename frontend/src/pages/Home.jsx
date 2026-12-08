@@ -9,16 +9,27 @@ import Pricing from '../components/Pricing';
 import FAQ from '../components/FAQ';
 import FinalCTA from '../components/FinalCTA';
 import Footer from '../components/Footer';
+import { saveDraft } from '../utils/draft';
 
 const Home = () => {
   const navigate = useNavigate();
   const isLoggedIn = Boolean(localStorage.getItem('token'));
 
-  const handlePromptLaunch = (initialPrompt = '') => {
-    if (isLoggedIn) {
-      navigate('/dashboard', { state: { initialPrompt } });
-    } else {
-      navigate('/signup', { state: { initialPrompt } });
+  // Accepts a plain string (templates, CTAs) or the composer's { text, attachments, model, mode }.
+  const handlePromptLaunch = (input = '') => {
+    const draft = typeof input === 'string' ? { text: input, attachments: [] } : input;
+    if (draft.text?.trim() || draft.attachments?.length) saveDraft(draft);
+    navigate(isLoggedIn ? '/dashboard' : '/signup');
+  };
+
+  // Paid plans open the Razorpay checkout on the dashboard (after sign-up if needed).
+  const handleSelectPlan = (planId, yearly) => {
+    if (!planId || planId === 'free') return handlePromptLaunch('');
+    const target = `/dashboard?upgrade=${planId}${yearly ? '&cycle=yearly' : ''}`;
+    if (isLoggedIn) navigate(target);
+    else {
+      sessionStorage.setItem('devpilot.afterAuth', target);
+      navigate('/signup');
     }
   };
 
@@ -36,7 +47,7 @@ const Home = () => {
         <BuildDemo onPromptSubmit={handlePromptLaunch} />
         <ProductShowcase onSelectTemplate={handlePromptLaunch} />
         <FeatureGrid />
-        <Pricing onSelectPlan={() => handlePromptLaunch('')} />
+        <Pricing onSelectPlan={handleSelectPlan} />
         <FAQ />
         <FinalCTA onGetStarted={() => handlePromptLaunch('')} />
       </main>

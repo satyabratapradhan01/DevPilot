@@ -1,5 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
+import { AlertTriangle, Check, ExternalLink, Maximize2, Minimize2, Monitor, PencilLine, RotateCw, Smartphone, Tablet } from 'lucide-react';
+
+const CODE_FONT = 'Menlo, "SF Mono", Monaco, Consolas, "Liberation Mono", ui-monospace, monospace';
+
+/** Full-screen toggle shared by the code and preview panes. */
+function FullscreenToggle({ on, onToggle, dark }) {
+  if (!onToggle) return null;
+  const Icon = on ? Minimize2 : Maximize2;
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={on ? 'Exit full screen' : 'Full screen'}
+      title={on ? 'Exit full screen (Esc)' : 'Full screen'}
+      className={`grid place-items-center w-8 h-8 shrink-0 rounded-full transition cursor-pointer ${dark ? 'text-white/50 hover:text-white hover:bg-white/10' : 'text-[#16130F]/55 hover:text-[#16130F] hover:bg-[#F3F1EC]'}`}
+    >
+      <Icon className="w-4 h-4" strokeWidth={2.2} />
+    </button>
+  );
+}
 import {
   PiArrowClockwiseBold,
   PiArrowSquareOutBold,
@@ -110,7 +130,7 @@ export function Explorer({ files, selected, writing, changed, onOpen }) {
     });
   const count = Object.keys(files).length;
   return (
-    <div className="h-full flex flex-col bg-[#141518] text-[12px] font-mono">
+    <div className="h-full flex flex-col bg-[#141518] text-[12px] font-code">
       <div className="h-9 shrink-0 px-3 flex items-center justify-between text-[10px] tracking-[0.14em] uppercase text-white/35 border-b border-white/[0.06]">
         Explorer <span className="tracking-normal normal-case text-white/30">{count} files</span>
       </div>
@@ -153,7 +173,7 @@ function defineTheme(monaco) {
   });
 }
 
-export function CodePane({ files, openTabs, selected, writing, onOpen, onClose, onChange, readOnly }) {
+export function CodePane({ files, openTabs, selected, writing, onOpen, onClose, onChange, readOnly, fullscreen, onToggleFullscreen }) {
   const editorRef = useRef(null);
   const content = selected ? files[selected] ?? '' : '';
   const isWriting = selected && selected === writing;
@@ -168,7 +188,8 @@ export function CodePane({ files, openTabs, selected, writing, onOpen, onClose, 
 
   return (
     <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#1A1B1F]">
-      <div className="h-9 shrink-0 flex items-stretch bg-[#141518] border-b border-white/[0.06] overflow-x-auto [scrollbar-width:none]">
+      <div className="h-10 shrink-0 flex items-stretch bg-[#141518] border-b border-white/[0.06]">
+        <div className="flex-1 min-w-0 flex items-stretch overflow-x-auto [scrollbar-width:none]">
         {openTabs.map((p) => {
           const { Icon, color } = iconFor(p);
           const active = p === selected;
@@ -195,15 +216,24 @@ export function CodePane({ files, openTabs, selected, writing, onOpen, onClose, 
             </div>
           );
         })}
+        </div>
+        <div className="flex items-center pr-1.5 pl-1">
+          <FullscreenToggle on={fullscreen} onToggle={onToggleFullscreen} dark />
+        </div>
       </div>
 
       {selected ? (
         <>
-          <div className="h-7 shrink-0 px-4 flex items-center justify-between text-[11px] font-mono text-white/35 border-b border-white/[0.04]">
+          <div className="h-7 shrink-0 px-4 flex items-center justify-between text-[11px] font-code text-white/35 border-b border-white/[0.04]">
             <span className="truncate">{selected.split('/').join('  ›  ')}</span>
             <span className="flex items-center gap-2 shrink-0">
               {isWriting && <span className="text-[#E8A200]">writing…</span>}
               {readOnly && !isWriting && <span>read-only while generating</span>}
+              {!readOnly && (
+                <span className="flex items-center gap-1 text-[#7FD8A8]/80" title="Type to edit. Changes save and reload the preview instantly.">
+                  <PencilLine className="w-3 h-3" /> editable · saves live
+                </span>
+              )}
               <span>{languageOf(selected)}</span>
             </span>
           </div>
@@ -214,14 +244,21 @@ export function CodePane({ files, openTabs, selected, writing, onOpen, onClose, 
               language={languageOf(selected)}
               theme="devpilot-dark"
               beforeMount={defineTheme}
-              onMount={(ed) => (editorRef.current = ed)}
+              onMount={(ed, monaco) => {
+                editorRef.current = ed;
+                // Measure with Menlo, not the fallback that was active before fonts settled.
+                document.fonts?.ready.then(() => monaco.editor.remeasureFonts());
+              }}
               value={content}
               onChange={(v) => !readOnly && onChange(selected, v ?? '')}
               options={{
                 readOnly,
                 minimap: { enabled: false },
+                // Sticky scroll kept painting the previous file's header over a file being streamed in.
+                stickyScroll: { enabled: false },
                 fontSize: 13,
-                fontFamily: '"JetBrains Mono", "Geist Mono", ui-monospace, monospace',
+                fontFamily: CODE_FONT,
+                fontLigatures: false,
                 lineHeight: 21,
                 wordWrap: 'on',
                 scrollBeyondLastLine: false,
@@ -268,7 +305,7 @@ export function Terminal({ logs, onClear, onClose }) {
           </button>
         </div>
       </div>
-      <div ref={ref} className="flex-1 min-h-0 overflow-y-auto px-3 py-2 font-mono text-[11.5px] leading-[1.65] [scrollbar-width:thin]">
+      <div ref={ref} className="flex-1 min-h-0 overflow-y-auto px-3 py-2 font-code text-[11.5px] leading-[1.65] [scrollbar-width:thin]">
         {logs.length === 0 ? (
           <span className="text-white/25">Commands run here once the files are written.</span>
         ) : (
@@ -297,34 +334,54 @@ const STAGES = [
 ];
 const ORDER = ['generating', 'mounting', 'installing', 'starting', 'ready'];
 
-export function PreviewPane({ phase, url, error, generating, lastLog }) {
+const DEVICES = [
+  { id: 'desktop', label: 'Desktop', icon: Monitor, width: null },
+  { id: 'tablet', label: 'Tablet', icon: Tablet, width: 820 },
+  { id: 'mobile', label: 'Mobile', icon: Smartphone, width: 390 },
+];
+
+export function PreviewPane({ phase, url, error, generating, lastLog, fullscreen, onToggleFullscreen }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [path, setPath] = useState('/');
+  const [device, setDevice] = useState('desktop');
   const current = generating && phase === 'idle' ? 'generating' : phase === 'mounting' ? 'installing' : phase;
   const at = ORDER.indexOf(current);
+  const live = url && phase === 'ready';
+  const frameWidth = DEVICES.find((d) => d.id === device).width;
 
   return (
-    <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#EFEDE7]">
-      <div className="h-11 shrink-0 px-3 flex items-center gap-2 bg-[#F7F6F2] border-b border-black/[0.06]">
-        <button
-          type="button"
-          onClick={() => setReloadKey((k) => k + 1)}
-          disabled={!url}
-          aria-label="Reload preview"
-          className="grid place-items-center w-8 h-8 rounded-lg text-[#16130F]/60 hover:bg-black/[0.05] disabled:opacity-30"
-        >
-          <PiArrowClockwiseBold className="w-4 h-4" />
-        </button>
+    <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-white">
+      <div className="h-12 shrink-0 px-2.5 flex items-center gap-2 border-b border-black/[0.06]">
+        <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-full bg-[#F3F1EC]" role="radiogroup" aria-label="Device size">
+          {DEVICES.map((d) => {
+            const Icon = d.icon;
+            const on = device === d.id;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={d.label}
+                title={d.label}
+                onClick={() => setDevice(d.id)}
+                className={`grid place-items-center w-8 h-7 rounded-full transition cursor-pointer ${on ? 'bg-white text-[#16130F] shadow-[0_1px_2px_rgba(22,19,15,.15)]' : 'text-[#16130F]/45 hover:text-[#16130F]'}`}
+              >
+                <Icon className="w-3.5 h-3.5" strokeWidth={2.2} />
+              </button>
+            );
+          })}
+        </div>
         <form
-          className="flex-1 min-w-0"
+          className="flex-1 min-w-0 max-w-[560px] mx-auto"
           onSubmit={(e) => {
             e.preventDefault();
             setReloadKey((k) => k + 1);
           }}
         >
-          <label className="h-8 rounded-lg bg-white ring-1 ring-black/[0.07] px-2.5 flex items-center gap-1.5 text-[12px] font-mono text-[#16130F]/60">
-            <PiLockSimpleBold className="w-3 h-3 opacity-50 shrink-0" />
-            <span className="shrink-0">{url ? 'localhost' : 'not running'}</span>
+          <label className="h-8 rounded-full bg-[#F7F6F2] ring-1 ring-black/[0.06] focus-within:ring-black/20 pl-3 pr-1 flex items-center gap-1.5 text-[12px] font-code text-[#16130F]/50">
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${live ? 'bg-[#22A06B]' : 'bg-[#16130F]/25'}`} />
+            <span className="shrink-0">{live ? 'preview' : 'not running'}</span>
             <input
               value={path}
               onChange={(e) => setPath(e.target.value.startsWith('/') ? e.target.value : `/${e.target.value}`)}
@@ -332,73 +389,95 @@ export function PreviewPane({ phase, url, error, generating, lastLog }) {
               aria-label="Preview path"
               className="flex-1 min-w-0 bg-transparent outline-none text-[#16130F]"
             />
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              disabled={!url}
+              aria-label="Reload preview"
+              className="grid place-items-center w-6 h-6 rounded-full text-[#16130F]/55 hover:bg-white hover:text-[#16130F] disabled:opacity-30 cursor-pointer"
+            >
+              <RotateCw className="w-3.5 h-3.5" />
+            </button>
           </label>
         </form>
-        {url && (
-          <a
-            href={url + path}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Open preview in a new tab"
-            className="grid place-items-center w-8 h-8 rounded-lg text-[#16130F]/60 hover:bg-black/[0.05]"
-          >
-            <PiArrowSquareOutBold className="w-4 h-4" />
-          </a>
-        )}
+        <a
+          href={url ? `/preview?url=${encodeURIComponent(url + path)}` : undefined}
+          target="_blank"
+          rel="noreferrer"
+          title="Open the running app in a new browser tab"
+          className={`hidden md:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold text-[#16130F]/70 ring-1 ring-black/[0.08] hover:text-[#16130F] hover:bg-[#F7F6F2] transition ${url ? '' : 'opacity-35 pointer-events-none'}`}
+        >
+          <ExternalLink className="w-3.5 h-3.5" strokeWidth={2.2} /> New tab
+        </a>
+        <a
+          href={url ? `/preview?url=${encodeURIComponent(url + path)}` : undefined}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Open preview in a new tab"
+          className={`md:hidden grid place-items-center w-8 h-8 rounded-full text-[#16130F]/55 hover:bg-[#F3F1EC] ${url ? '' : 'opacity-30 pointer-events-none'}`}
+        >
+          <ExternalLink className="w-4 h-4" />
+        </a>
+        <FullscreenToggle on={fullscreen} onToggle={onToggleFullscreen} />
       </div>
 
-      <div className="flex-1 min-h-0 p-2 sm:p-3">
-        {url && phase === 'ready' ? (
-          <iframe
-            key={reloadKey}
-            src={url + path}
-            title="App preview"
-            className="w-full h-full rounded-xl bg-white ring-1 ring-black/[0.08] shadow-[0_12px_30px_-18px_rgba(22,19,15,.35)]"
-            allow="cross-origin-isolated; clipboard-read; clipboard-write"
-          />
+      <div className={`flex-1 min-h-0 overflow-auto ${frameWidth ? 'preview-stage p-4 sm:p-6' : ''}`}>
+        {live ? (
+          <div className="h-full mx-auto transition-[max-width] duration-300 ease-out" style={{ maxWidth: frameWidth ?? '100%' }}>
+            <iframe
+              key={reloadKey}
+              src={url + path}
+              title="App preview"
+              className={`w-full h-full bg-white ${frameWidth ? 'rounded-[26px] ring-[6px] ring-[#16130F] shadow-[0_30px_60px_-24px_rgba(7,17,56,.55)]' : ''}`}
+              allow="cross-origin-isolated; clipboard-read; clipboard-write"
+            />
+          </div>
         ) : (
-          <div className="h-full rounded-xl bg-white ring-1 ring-black/[0.06] grid place-items-center p-6">
-            <div className="w-full max-w-[340px]">
+          <div className="h-full preview-stage grid place-items-center p-6">
+            <div className="w-full max-w-[360px] rounded-[22px] bg-white p-6 ring-1 ring-black/[0.06] shadow-[0_24px_50px_-28px_rgba(7,17,56,.45)]">
               {phase === 'error' ? (
                 <div className="text-center">
-                  <PiWarningCircleFill className="w-9 h-9 mx-auto text-[#F5333F]" />
-                  <p className="mt-3 text-[14px] font-medium text-[#16130F]">The preview could not start.</p>
+                  <span className="inline-grid place-items-center w-11 h-11 rounded-full bg-[#FDECEC] text-[#E3202D]"><AlertTriangle className="w-5 h-5" /></span>
+                  <p className="mt-3 text-[14.5px] font-semibold text-[#16130F]">The preview could not start</p>
                   <p className="mt-1 text-[13px] text-[#16130F]/55">{error}</p>
-                  <p className="mt-3 text-[12px] text-[#16130F]/45">Ask DevPilot to fix the error shown in the terminal.</p>
+                  <p className="mt-3 text-[12px] text-[#16130F]/45">DevPilot fixes errors automatically in Auto mode. You can also ask it in the chat.</p>
                 </div>
               ) : at < 0 ? (
-                <p className="text-center text-[13px] text-[#16130F]/45">The preview starts when the first build finishes.</p>
+                <div className="text-center">
+                  <span className="inline-grid place-items-center w-11 h-11 rounded-full bg-[#F3F1EC] text-[#16130F]/50"><Monitor className="w-5 h-5" /></span>
+                  <p className="mt-3 text-[13.5px] text-[#16130F]/55">The preview starts when the first build finishes.</p>
+                </div>
               ) : (
                 <>
-                  <div className="space-y-3 mb-7">
-                    <div className="skeleton h-3 w-1/3 rounded" />
-                    <div className="skeleton h-6 w-2/3 rounded" />
+                  <div className="space-y-3 mb-6">
+                    <div className="skeleton h-3 w-1/3 rounded-full" />
+                    <div className="skeleton h-6 w-2/3 rounded-lg" />
                     <div className="grid grid-cols-3 gap-2 pt-1">
-                      <div className="skeleton h-14 rounded-lg" />
-                      <div className="skeleton h-14 rounded-lg" />
-                      <div className="skeleton h-14 rounded-lg" />
+                      <div className="skeleton h-14 rounded-xl" />
+                      <div className="skeleton h-14 rounded-xl" />
+                      <div className="skeleton h-14 rounded-xl" />
                     </div>
                   </div>
-                  <ul className="space-y-2">
-                    {STAGES.map((s) => {
-                      const idx = ORDER.indexOf(s.id);
+                  <ul className="space-y-2.5">
+                    {STAGES.map((st) => {
+                      const idx = ORDER.indexOf(st.id);
                       const done = at > idx;
                       const active = at === idx;
                       return (
-                        <li key={s.id} className="flex items-center gap-2.5 text-[13px]">
+                        <li key={st.id} className="flex items-center gap-2.5 text-[13px]">
                           {done ? (
-                            <PiCheckBold className="w-3.5 h-3.5 text-[#22A06B]" />
+                            <span className="grid place-items-center w-4 h-4 rounded-full bg-[#22A06B] text-white"><Check className="w-2.5 h-2.5" strokeWidth={3.5} /></span>
                           ) : active ? (
-                            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#16130F]/15 border-t-[#16130F] animate-spin" />
+                            <span className="w-4 h-4 rounded-full border-2 border-[#16130F]/15 border-t-[#16130F] animate-spin" />
                           ) : (
-                            <span className="w-3.5 h-3.5 rounded-full ring-1 ring-black/15" />
+                            <span className="w-4 h-4 rounded-full ring-1 ring-black/15" />
                           )}
-                          <span className={done ? 'text-[#16130F]/45' : active ? 'text-[#16130F] font-medium' : 'text-[#16130F]/45'}>{s.label}</span>
+                          <span className={active ? 'text-[#16130F] font-semibold' : 'text-[#16130F]/45'}>{st.label}</span>
                         </li>
                       );
                     })}
                   </ul>
-                  {lastLog && <p className="mt-4 font-mono text-[11px] text-[#16130F]/40 truncate">{lastLog}</p>}
+                  {lastLog && <p className="mt-4 font-code text-[11px] text-[#16130F]/40 truncate">{lastLog}</p>}
                 </>
               )}
             </div>

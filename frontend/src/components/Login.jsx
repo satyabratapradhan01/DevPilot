@@ -6,6 +6,7 @@ import { ApiContext } from '../context/ApiContext';
 import { apiError } from '../utils/apiError';
 import AuthLayout, { Alert, Divider, SocialButtons } from './auth/AuthLayout';
 import OtpInput from './auth/OtpInput';
+import { takeAfterAuth } from '../utils/draft';
 
 export default function Login() {
   const location = useLocation();
@@ -52,7 +53,7 @@ export default function Login() {
     try {
       const res = await axios.post(`${authUrl}/login-otp/verify`, { email, otp });
       localStorage.setItem('token', res.data.token);
-      navigate('/dashboard', { state: { initialPrompt: location.state?.initialPrompt || '' } });
+      navigate(takeAfterAuth(), { state: { initialPrompt: location.state?.initialPrompt || '' } });
     } catch (err) {
       setError(apiError(err, 'Invalid or expired OTP.'));
     } finally {

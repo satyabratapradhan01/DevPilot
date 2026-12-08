@@ -1,24 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'motion/react';
 import {
-  PiArrowClockwiseBold,
-  PiArrowCounterClockwiseBold,
-  PiArrowUpBold,
-  PiCaretDownBold,
-  PiCheckBold,
-  PiCodeBold,
-  PiColumnsBold,
-  PiFileCssDuotone,
-  PiFileTsxDuotone,
-  PiFolderOpenDuotone,
-  PiFolderSimpleDuotone,
-  PiGitBranchBold,
-  PiLockSimpleBold,
-  PiMonitorPlayBold,
-  PiPaperclipBold,
-  PiTerminalWindowBold,
-} from 'react-icons/pi';
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Code2,
+  Download,
+  ExternalLink,
+  Eye,
+  FlaskConical,
+  Hammer,
+  Maximize2,
+  MessageSquare,
+  Monitor,
+  PencilLine,
+  Rocket,
+  RotateCcw,
+  RotateCw,
+  Smartphone,
+  Tablet,
+  TerminalSquare,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { PiCaretDownBold, PiCheckBold, PiFileCodeDuotone, PiFileCssDuotone, PiFileHtmlDuotone, PiFileTsxDuotone, PiFolderOpenDuotone } from 'react-icons/pi';
+import { SiGithub } from 'react-icons/si';
 import DevPilotLogo from './DevPilotLogo';
+import PromptComposer from './PromptComposer';
 
 /* ------------------------------------------------------------------ */
 /*  Timeline (plays once, then holds so people can click around)      */
@@ -126,12 +136,52 @@ const TODOS = [
 const FOLLOW_UPS = ['Add daily reminders', 'Switch to a dark theme', 'Sync habits to a database'];
 
 /* ------------------------------ transcript ------------------------------ */
+/* Mirrors components/builder/Transcript.jsx so the demo looks like the product. */
+
+const STEPS = [
+  { id: 'plan', label: 'Plan', icon: ClipboardList, start: 1, done: 3 },
+  { id: 'build', label: 'Build', icon: Hammer, start: 3, done: 8 },
+  { id: 'test', label: 'Test', icon: FlaskConical, start: 8, done: 10 },
+];
+
+function Steps({ t }) {
+  return (
+    <ol className="flex flex-wrap items-center gap-1" aria-label="Agent steps">
+      {STEPS.map((step, i) => {
+        const state = t >= step.done ? 'done' : t >= step.start ? 'start' : 'pending';
+        const Icon = step.icon;
+        const tone =
+          state === 'done'
+            ? 'bg-[#E7F6EE] text-[#17784F] ring-[#22A06B]/20'
+            : state === 'start'
+              ? 'bg-white text-[#16130F] ring-[#16130F]/15 shadow-[0_1px_2px_rgba(22,19,15,.08)]'
+              : 'bg-transparent text-[#16130F]/35 ring-[#16130F]/10';
+        return (
+          <li key={step.id} className="flex items-center gap-1">
+            {i > 0 && <span className="w-2.5 h-px bg-[#16130F]/15" aria-hidden />}
+            <span className={`inline-flex items-center gap-1 h-6 pl-1.5 pr-2 rounded-full ring-1 text-[11.5px] font-medium ${tone}`}>
+              {state === 'start' ? (
+                <span className="w-3 h-3 rounded-full border-[1.5px] border-current/20 border-t-current animate-spin" />
+              ) : state === 'done' ? (
+                <Check className="w-3 h-3" strokeWidth={3} />
+              ) : (
+                <Icon className="w-3 h-3" strokeWidth={2.2} />
+              )}
+              {step.label}
+              {state === 'done' && step.id === 'test' && <span className="opacity-70">· All checks passed</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
 
 function ToolCall({ name, arg, state, result }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="font-mono text-[11.5px] leading-[1.55]">
+    <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="font-mono text-[12px] leading-[1.6]">
       <div className="flex items-start gap-2">
-        <span className={`mt-[5px] w-[7px] h-[7px] rounded-full shrink-0 ${state === 'done' ? 'bg-[#22A06B]' : 'bg-[#E8A200] animate-pulse'}`} />
+        <span className={`mt-[6px] w-[7px] h-[7px] rounded-full shrink-0 ${state === 'done' ? 'bg-[#22A06B]' : 'bg-[#E8A200] animate-pulse'}`} />
         <span className="text-[#16130F] min-w-0 truncate">
           <span className="font-semibold">{name}</span>
           <span className="text-[#16130F]/55">({arg})</span>
@@ -140,44 +190,14 @@ function ToolCall({ name, arg, state, result }) {
       {result && (
         <div className="flex gap-2 pl-[3px] text-[#16130F]/50">
           <span className="select-none">⎿</span>
-          <span>{result}</span>
+          <span className="truncate">{result}</span>
         </div>
       )}
     </motion.div>
   );
 }
 
-function Composer({ onSubmit }) {
-  const [value, setValue] = useState('');
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit?.(value.trim());
-      }}
-      className="rounded-xl bg-white ring-1 ring-black/10 shadow-[0_1px_2px_rgba(22,19,15,.05)] p-2.5 focus-within:ring-[#16130F]/30 transition-shadow"
-    >
-      <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="Ask for a change…"
-        aria-label="Describe a change or a new app"
-        className="w-full bg-transparent px-0.5 pb-2 text-[12.5px] text-[#16130F] placeholder:text-[#16130F]/40 outline-none"
-      />
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5 text-[#16130F]/45">
-          <PiPaperclipBold className="w-3.5 h-3.5" />
-          <span className="text-[10.5px] font-medium px-1.5 py-0.5 rounded-md bg-[#F3F1EC]">Gemini 2.5 Flash</span>
-        </div>
-        <button type="submit" aria-label="Send" className="btn-hot w-7 h-7 rounded-[8px]">
-          <PiArrowUpBold className="w-3.5 h-3.5" />
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function Transcript({ t, onSubmit, onOpenFile }) {
+function Transcript({ t, onSubmit, onOpenFile, activeFile }) {
   const ready = t >= 10;
   const calls = [];
   FILE_ORDER.forEach((f) => {
@@ -193,33 +213,40 @@ function Transcript({ t, onSubmit, onOpenFile }) {
       });
     }
   });
-  if (t >= 8) calls.push({ key: 'i', name: 'Bash', arg: 'npm install', state: t >= 9 ? 'done' : 'run', result: t >= 9 ? 'added 214 packages in 6.1s' : 'installing…' });
+  if (t >= 8) calls.push({ key: 'i', name: 'Bash', arg: 'npm install', state: t >= 9 ? 'done' : 'run', result: t >= 9 ? 'added 214 packages in 6s' : 'installing…' });
   if (t >= 9) calls.push({ key: 'd', name: 'Bash', arg: 'npm run dev', state: ready ? 'done' : 'run', result: ready ? 'ready on localhost:5173' : 'starting…' });
 
   return (
-    <div className="flex flex-col h-full bg-[#FBFAF7]">
+    <div className="flex flex-col h-full min-h-0">
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 pt-4 pb-2 flex flex-col gap-3 [scrollbar-width:none]">
-        <div className="mt-auto ml-auto w-fit max-w-[92%] rounded-2xl rounded-br-md bg-[#16130F] px-3.5 py-2.5 text-[12.5px] leading-snug text-white">
-          Build a habit tracker with streaks and a weekly chart
+        <div className="mt-auto flex justify-end">
+          <div className="max-w-[88%] rounded-2xl rounded-br-md bg-[#16130F] px-3.5 py-2.5 text-[13px] leading-[1.5] text-white">
+            Build a habit tracker with streaks and a weekly chart
+          </div>
         </div>
 
         {t >= 1 && (
-          <div className="flex items-center gap-2 text-[12px]">
-            <DevPilotLogo className="w-4 h-4" alt="" />
-            {t < 3 ? <span className="shimmer-text font-medium">Thinking…</span> : <span className="text-[#16130F]/45">Thought for 2s</span>}
+          <div className="flex items-center gap-2 text-[12.5px]">
+            <DevPilotLogo className="w-4 h-4 rounded-[4px]" alt="" />
+            {t < 3 ? <span className="shimmer-text font-medium">Planning the build…</span> : <span className="text-[#16130F]/45">Thought for 2s</span>}
           </div>
         )}
+        {t >= 1 && <Steps t={t} />}
 
         {t >= 2 && (
-          <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="rounded-xl bg-white ring-1 ring-black/[0.07] px-3 py-2.5">
-            <div className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#16130F]/40 mb-1.5">Plan</div>
-            <ul className="space-y-1">
+          <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-white ring-1 ring-black/[0.08] shadow-[0_1px_2px_rgba(22,19,15,.05)] overflow-hidden">
+            <div className="flex items-center gap-2 px-3.5 h-9 border-b border-black/[0.06]">
+              <ClipboardList className="w-4 h-4 text-[#2B5BFF]" />
+              <span className="text-[12.5px] font-semibold text-[#16130F]">Plan</span>
+              <ChevronRight className="ml-auto w-3.5 h-3.5 text-[#16130F]/40 rotate-90" />
+            </div>
+            <ul className="px-3.5 py-2.5 space-y-1">
               {TODOS.map((todo) => {
                 const done = t >= todo.done;
                 return (
-                  <li key={todo.label} className="flex items-center gap-2 text-[12px]">
+                  <li key={todo.label} className="flex items-center gap-2 text-[12.5px]">
                     <span className={`grid place-items-center w-3.5 h-3.5 rounded-[4px] shrink-0 transition-colors ${done ? 'bg-[#16130F] text-white' : 'ring-1 ring-black/25'}`}>
-                      {done && <PiCheckBold className="w-2.5 h-2.5" />}
+                      {done && <Check className="w-2.5 h-2.5" strokeWidth={3.5} />}
                     </span>
                     <span className={done ? 'text-[#16130F]/40 line-through' : 'text-[#16130F]/80'}>{todo.label}</span>
                   </li>
@@ -229,53 +256,50 @@ function Transcript({ t, onSubmit, onOpenFile }) {
           </motion.div>
         )}
 
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {calls.map((c) =>
             c.file ? (
               <button
                 key={c.key}
                 type="button"
                 onClick={() => onOpenFile(c.file)}
-                className="block w-full text-left rounded-md -mx-1 px-1 hover:bg-black/[0.04] transition-colors"
+                className={`block w-full text-left rounded-lg -mx-1.5 px-1.5 py-0.5 transition-colors cursor-pointer hover:bg-[#16130F]/[0.05] ${activeFile === c.file ? 'bg-[#16130F]/[0.05]' : ''}`}
                 title={`Open ${c.arg}`}
               >
                 <ToolCall {...c} />
               </button>
             ) : (
-              <ToolCall key={c.key} {...c} />
-            )
+              <div key={c.key} className="-mx-1.5 px-1.5 py-0.5">
+                <ToolCall {...c} />
+              </div>
+            ),
           )}
         </div>
 
         <AnimatePresence>
           {ready && (
-            <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <p className="text-[12.5px] leading-snug text-[#16130F]/80">Your habit tracker is running. What should we add next?</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {FOLLOW_UPS.map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    onClick={() => onSubmit?.(`Build a habit tracker with streaks and a weekly chart. ${f}.`)}
-                    className="h-7 px-2.5 rounded-lg bg-white ring-1 ring-black/10 text-[11.5px] font-medium text-[#16130F]/75 hover:ring-[#16130F]/30 hover:text-[#16130F] transition"
-                  >
-                    {f}
-                  </button>
-                ))}
-              </div>
+            <motion.div initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="space-y-2">
+              <p className="text-[13px] leading-[1.55] text-[#16130F]/85">Your habit tracker is running, with streaks, a weekly chart and today's checklist.</p>
+              <p className="flex items-center gap-1.5 text-[12.5px] text-[#17784F]">
+                <FlaskConical className="w-3.5 h-3.5" /> Checks passed: imports, packages, icons and entry files look right.
+              </p>
+              <p className="flex items-center gap-1.5 text-[12px] text-[#16130F]/45">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#22A06B]" /> Done in 9s · 3 files
+              </p>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
       <div className="p-3 pt-1">
-        <Composer onSubmit={onSubmit} />
+        <PromptComposer variant="compact" placeholder="Ask for a change, attach a screenshot…" onSubmit={(d) => onSubmit?.(d)} />
       </div>
     </div>
   );
 }
 
-/* -------------------------------- editor -------------------------------- */
+/* --------------------------------- code --------------------------------- */
+/* Mirrors the editor's Explorer, CodePane and Terminal. */
 
 function useStreamedLines(file, t) {
   const [lines, setLines] = useState(0);
@@ -295,107 +319,150 @@ function useStreamedLines(file, t) {
 
 const fileIcon = (name) => (name.endsWith('.css') ? PiFileCssDuotone : PiFileTsxDuotone);
 
-function Editor({ t, selected, onSelect, wide }) {
+function CodeView({ t, selected, onSelect }) {
   const auto = [...FILE_ORDER].reverse().find((f) => t >= FILES[f].start) ?? 'App.tsx';
   const active = selected && t >= FILES[selected].start ? selected : auto;
   const shown = useStreamedLines(active, t);
   const meta = FILES[active];
   const writing = t >= meta.start && t < meta.done;
-  const opened = [...FILE_ORDER.filter((f) => t >= FILES[f].start)];
-  if (active === 'index.css') opened.push('index.css');
+  const opened = FILE_ORDER.filter((f) => t >= FILES[f].start);
+  if (active === 'index.css' && !opened.includes('index.css')) opened.push('index.css');
 
   const tree = [
     { d: 0, icon: PiFolderOpenDuotone, name: 'src', folder: true, show: true },
-    { d: 1, icon: PiFolderSimpleDuotone, name: 'components', folder: true, show: t >= 5 },
+    { d: 1, icon: PiFolderOpenDuotone, name: 'components', folder: true, show: t >= 5 },
     { d: 2, icon: PiFileTsxDuotone, name: 'HabitCard.tsx', show: t >= 5 },
     { d: 2, icon: PiFileTsxDuotone, name: 'WeekChart.tsx', show: t >= 7 },
     { d: 1, icon: PiFileTsxDuotone, name: 'App.tsx', show: t >= 3 },
     { d: 1, icon: PiFileCssDuotone, name: 'index.css', show: t >= 3 },
+    { d: 0, icon: PiFileHtmlDuotone, name: 'index.html', show: t >= 3, inert: true },
+    { d: 0, icon: PiFileCodeDuotone, name: 'package.json', show: t >= 3, inert: true },
   ];
+  const fileCount = tree.filter((f) => f.show && !f.folder).length;
 
   const term = [
-    t >= 8 && { c: 'text-white/80', s: '$ npm install' },
-    t >= 9 && { c: 'text-white/40', s: 'added 214 packages in 6.1s' },
-    t >= 9 && { c: 'text-white/80', s: '$ npm run dev' },
-    t >= 10 && { c: 'text-[#7FD8A6]', s: 'VITE v6.4  ready in 412 ms  ➜  localhost:5173' },
-  ]
-    .filter(Boolean)
-    .slice(-3);
+    t >= 8 && { k: 'cmd', s: 'npm install' },
+    t >= 9 && { k: 'out', s: 'added 214 packages in 6s' },
+    t >= 9 && { k: 'cmd', s: 'npm run dev' },
+    t >= 10 && { k: 'ok', s: 'VITE v5.4.21  ready in 412 ms  ➜  Local: localhost:5173' },
+  ].filter(Boolean);
 
   return (
-    <div className="flex flex-1 min-w-0 bg-[#1A1B1F]">
-      <div className={`hidden ${wide ? 'md:block' : 'xl:block'} w-[160px] shrink-0 border-r border-white/[0.06] bg-[#141518] py-3 text-[11.5px] font-mono`}>
-        <div className="px-3 pb-2 text-[10px] tracking-[0.14em] uppercase text-white/30">Explorer</div>
-        {tree.filter((f) => f.show).map((f) => {
-          const Icon = f.icon;
-          const isActive = f.name === active;
-          const row = (
-            <>
-              <Icon className={`w-3.5 h-3.5 shrink-0 ${f.folder ? 'text-[#FFCB6B]' : 'text-[#82AAFF]'}`} />
-              <span className="truncate">{f.name}</span>
-              {!f.folder && <span className="ml-auto text-[9px] text-[#7FD8A6]">A</span>}
-            </>
-          );
-          return (
-            <motion.div key={f.name} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }}>
-              {f.folder ? (
-                <div style={{ paddingLeft: 12 + f.d * 12 }} className="flex items-center gap-1.5 py-1 pr-2 text-white/55">{row}</div>
+    <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#16171B]">
+      <div className="flex-1 min-h-0 flex">
+        <div className="hidden md:block w-[200px] shrink-0 border-r border-white/[0.06] bg-[#16171B] font-mono text-[12px]">
+          <div className="h-10 px-3.5 flex items-center justify-between text-[10.5px] uppercase tracking-[0.16em] text-white/35 border-b border-white/[0.06]">
+            Explorer <span className="normal-case tracking-normal text-white/30">{fileCount} files</span>
+          </div>
+          <div className="py-2">
+            {tree
+              .filter((f) => f.show)
+              .map((f) => {
+                const Icon = f.icon;
+                const isActive = f.name === active;
+                const row = (
+                  <>
+                    {f.folder && <PiCaretDownBold className="w-2.5 h-2.5 text-white/35 -ml-0.5" />}
+                    <Icon className={`w-3.5 h-3.5 shrink-0 ${f.folder ? 'text-[#E3B341]' : f.name.endsWith('.css') ? 'text-[#7AA2F7]' : f.name.endsWith('.json') ? 'text-[#C3E88D]' : f.name.endsWith('.html') ? 'text-[#F78C6C]' : 'text-[#82AAFF]'}`} />
+                    <span className="truncate">{f.name}</span>
+                  </>
+                );
+                return (
+                  <motion.div key={f.name} initial={{ opacity: 0, x: -4 }} animate={{ opacity: 1, x: 0 }}>
+                    {f.folder || f.inert ? (
+                      <div style={{ paddingLeft: 12 + f.d * 14 }} className="flex items-center gap-1.5 h-7 pr-2 text-white/60">{row}</div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSelect(f.name)}
+                        style={{ paddingLeft: 12 + f.d * 14 }}
+                        className={`w-full flex items-center gap-1.5 h-7 pr-2 text-left transition-colors cursor-pointer ${isActive ? 'bg-white/[0.07] text-white' : 'text-white/60 hover:bg-white/[0.04] hover:text-white/85'}`}
+                      >
+                        {row}
+                      </button>
+                    )}
+                  </motion.div>
+                );
+              })}
+          </div>
+        </div>
+
+        <div className="flex-1 min-w-0 flex flex-col bg-[#1A1B1F]">
+          <div className="h-10 shrink-0 flex items-stretch bg-[#141518] border-b border-white/[0.06]">
+            <div className="flex-1 min-w-0 flex items-stretch overflow-x-auto [scrollbar-width:none]">
+              {(opened.length ? opened : ['App.tsx']).map((f) => {
+                const Icon = fileIcon(f);
+                const on = f === active;
+                return (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => onSelect(f)}
+                    className={`flex items-center gap-1.5 pl-3 pr-3 text-[12px] shrink-0 border-r border-white/[0.04] cursor-pointer ${
+                      on ? 'bg-[#1A1B1F] text-white/90 shadow-[inset_0_2px_0_#F5333F]' : 'text-white/40 hover:text-white/70'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 text-[#82AAFF]" /> {f}
+                    {on && writing && <span className="w-1.5 h-1.5 rounded-full bg-[#E8A200] animate-pulse" />}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="hidden sm:flex items-center pr-1.5">
+              <span className="grid place-items-center w-8 h-8 rounded-full text-white/45"><Maximize2 className="w-4 h-4" strokeWidth={2.2} /></span>
+            </div>
+          </div>
+          <div className="h-7 shrink-0 px-4 flex items-center justify-between font-mono text-[11px] text-white/35 border-b border-white/[0.04]">
+            <span className="truncate">{meta.path.split('/').join('  ›  ')}</span>
+            <span className="flex items-center gap-2 shrink-0">
+              {writing ? (
+                <span className="text-[#E8A200]">writing…</span>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => onSelect(f.name)}
-                  style={{ paddingLeft: 12 + f.d * 12 }}
-                  className={`w-full flex items-center gap-1.5 py-1 pr-2 text-left transition-colors ${isActive ? 'bg-white/[0.08] text-white' : 'text-white/55 hover:bg-white/[0.04] hover:text-white/80'}`}
-                >
-                  {row}
-                </button>
+                t >= 3 && (
+                  <span className="hidden sm:flex items-center gap-1 text-[#7FD8A8]/80">
+                    <PencilLine className="w-3 h-3" /> editable · saves live
+                  </span>
+                )
               )}
-            </motion.div>
-          );
-        })}
+              <span>{active.endsWith('.css') ? 'css' : 'typescript'}</span>
+            </span>
+          </div>
+          <pre className="flex-1 min-h-0 py-3.5 font-mono text-[12.5px] leading-[1.75] overflow-auto [scrollbar-width:thin]">
+            {t < 3 ? (
+              <span className="px-4 text-white/25">Waiting for the plan…</span>
+            ) : (
+              meta.code.slice(0, shown).map((line, i) => (
+                <div key={`${active}-${i}`} className={`flex pr-4 ${writing && i === shown - 1 ? 'bg-white/[0.04]' : ''}`}>
+                  <span className="w-12 pr-4 shrink-0 text-right text-white/25 select-none">{i + 1}</span>
+                  <span className="whitespace-pre">
+                    {line.map(([str, c], j) => <span key={j} style={{ color: c }}>{str}</span>)}
+                    {writing && i === shown - 1 && <span className="type-caret inline-block w-[2px] h-[14px] -mb-[2px] ml-0.5 bg-white/80" />}
+                  </span>
+                </div>
+              ))
+            )}
+          </pre>
+        </div>
       </div>
 
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex items-center h-9 bg-[#141518] border-b border-white/5 text-[11.5px] overflow-x-auto [scrollbar-width:none]">
-          {(opened.length ? opened : ['App.tsx']).map((f) => {
-            const Icon = fileIcon(f);
-            return (
-              <button
-                key={f}
-                type="button"
-                onClick={() => onSelect(f)}
-                className={`flex items-center gap-1.5 h-full px-3 shrink-0 transition-colors ${
-                  f === active ? 'bg-[#1A1B1F] text-white/85 border-t-2 border-[#F5333F]' : 'text-white/35 hover:text-white/65'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 text-[#82AAFF]" /> {f}
-                {f === active && writing && <span className="w-1.5 h-1.5 rounded-full bg-white/60" />}
-              </button>
-            );
-          })}
+      <div className="hidden sm:block h-[128px] shrink-0 border-t border-white/[0.06] bg-[#16171B] font-mono">
+        <div className="h-9 px-4 flex items-center justify-between text-[10.5px] uppercase tracking-[0.16em] text-white/35">
+          <span className="flex items-center gap-2"><TerminalSquare className="w-3.5 h-3.5" /> Terminal</span>
+          <span className="flex items-center gap-3 normal-case text-white/30">
+            <Trash2 className="w-3.5 h-3.5" />
+            <X className="w-3.5 h-3.5" />
+          </span>
         </div>
-        <pre className="flex-1 min-h-0 p-4 font-mono text-[11.5px] leading-[1.8] overflow-auto [scrollbar-width:thin]">
-          {t < 3 ? (
-            <span className="text-white/25">Waiting for the plan…</span>
-          ) : (
-            meta.code.slice(0, shown).map((line, i) => (
-              <div key={`${active}-${i}`} className="flex">
-                <span className="w-1 mr-2 shrink-0 rounded-sm bg-[#22A06B]/70" />
-                <span className="w-5 shrink-0 text-white/20 select-none">{i + 1}</span>
-                <span className="whitespace-pre">
-                  {line.map(([s, c], j) => <span key={j} style={{ color: c }}>{s}</span>)}
-                  {writing && i === shown - 1 && <span className="type-caret inline-block w-[6px] h-[13px] -mb-[2px] ml-0.5 bg-[#F5333F]" />}
-                </span>
-              </div>
-            ))
-          )}
-        </pre>
-        <div className="h-[92px] shrink-0 border-t border-white/[0.06] bg-[#141518] px-4 py-2 font-mono text-[11px] leading-[1.7]">
-          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-white/30 mb-1">
-            <PiTerminalWindowBold className="w-3 h-3" /> Terminal
-          </div>
-          {term.map((l) => (
-            <motion.div key={l.s} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className={`${l.c} truncate`}>{l.s}</motion.div>
+        <div className="px-4 text-[11.5px] leading-[1.7] space-y-0.5 overflow-hidden">
+          {term.length === 0 && <div className="text-white/30">Commands run here once the files are written.</div>}
+          {term.slice(-4).map((l) => (
+            <motion.div key={l.s} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="truncate">
+              {l.k === 'cmd' ? (
+                <span className="text-white/85"><span className="text-[#F5333F]">❯ </span>{l.s}</span>
+              ) : (
+                <span className={l.k === 'ok' ? 'text-[#7FD8A6]' : 'text-white/55'}>{l.s}</span>
+              )}
+            </motion.div>
           ))}
         </div>
       </div>
@@ -422,8 +489,9 @@ function AppPreview() {
       initial={{ opacity: 0, scale: 0.985 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="h-full rounded-xl bg-white ring-1 ring-black/[0.06] p-4 sm:p-5 shadow-[0_12px_30px_-18px_rgba(22,19,15,.4)] overflow-y-auto [scrollbar-width:none]"
+      className="h-full bg-[#FBFAF7] p-5 sm:p-7 overflow-y-auto [scrollbar-width:none]"
     >
+      <div className="max-w-[560px] mx-auto">
       <div className="flex items-center justify-between gap-2">
         <div>
           <div className="text-[11px] text-[#16130F]/50">Today</div>
@@ -488,60 +556,66 @@ function AppPreview() {
           </li>
         ))}
       </ul>
+      </div>
     </motion.div>
   );
 }
 
+const BOOT_STAGES = [
+  { label: 'Writing files', done: 8, active: 3 },
+  { label: 'Installing packages', done: 9, active: 8 },
+  { label: 'Starting the dev server', done: 10, active: 9 },
+];
+
+/** Same loading card the editor shows before the preview is live. */
 function BootScreen({ t }) {
-  const stages = [
-    { label: 'Writing files', done: t >= 8, active: t >= 3 },
-    { label: 'Installing packages', done: t >= 9, active: t >= 8 },
-    { label: 'Starting Vite', done: t >= 10, active: t >= 9 },
-  ];
-  const progress = Math.min(1, t / 10);
   return (
-    <div className="h-full rounded-xl bg-white ring-1 ring-black/[0.06] p-5 flex flex-col">
-      <div className="space-y-3">
-        <div className="skeleton h-3 w-1/3 rounded" />
-        <div className="skeleton h-6 w-1/2 rounded" />
-        <div className="flex items-end gap-2 h-20 pt-2">
-          {[50, 70, 40, 90, 60, 80, 35].map((h, i) => (
-            <div key={i} className="skeleton flex-1 rounded-md" style={{ height: `${h}%` }} />
-          ))}
+    <div className="h-full preview-stage grid place-items-center p-6">
+      <div className="w-full max-w-[320px] rounded-[22px] bg-white p-6 ring-1 ring-black/[0.06] shadow-[0_24px_50px_-28px_rgba(7,17,56,.45)]">
+        <div className="space-y-3 mb-6">
+          <div className="skeleton h-3 w-1/3 rounded-full" />
+          <div className="skeleton h-6 w-2/3 rounded-lg" />
+          <div className="grid grid-cols-3 gap-2 pt-1">
+            <div className="skeleton h-14 rounded-xl" />
+            <div className="skeleton h-14 rounded-xl" />
+            <div className="skeleton h-14 rounded-xl" />
+          </div>
         </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="skeleton h-10 rounded-lg" />
-          <div className="skeleton h-10 rounded-lg" />
-          <div className="skeleton h-10 rounded-lg" />
-        </div>
-      </div>
-      <div className="mt-auto pt-5">
-        <div className="h-1 rounded-full bg-[#EFEDE7] overflow-hidden">
-          <motion.div className="h-full bg-[#16130F] rounded-full" animate={{ width: `${progress * 100}%` }} transition={{ duration: 0.5 }} />
-        </div>
-        <ul className="mt-3 space-y-1.5">
-          {stages.map((s) => (
-            <li key={s.label} className="flex items-center gap-2 text-[11.5px]">
-              {s.done ? (
-                <PiCheckBold className="w-3 h-3 text-[#22A06B]" />
-              ) : s.active ? (
-                <span className="w-3 h-3 rounded-full border-[1.5px] border-[#16130F]/20 border-t-[#16130F] animate-spin" />
-              ) : (
-                <span className="w-3 h-3 rounded-full ring-1 ring-black/15" />
-              )}
-              <span className={s.done ? 'text-[#16130F]/45' : 'text-[#16130F]/80'}>{s.label}</span>
-            </li>
-          ))}
+        <ul className="space-y-2.5">
+          {BOOT_STAGES.map((st) => {
+            const done = t >= st.done;
+            const active = !done && t >= st.active;
+            return (
+              <li key={st.label} className="flex items-center gap-2.5 text-[13px]">
+                {done ? (
+                  <span className="grid place-items-center w-4 h-4 rounded-full bg-[#22A06B] text-white"><Check className="w-2.5 h-2.5" strokeWidth={3.5} /></span>
+                ) : active ? (
+                  <span className="w-4 h-4 rounded-full border-2 border-[#16130F]/15 border-t-[#16130F] animate-spin" />
+                ) : (
+                  <span className="w-4 h-4 rounded-full ring-1 ring-black/15" />
+                )}
+                <span className={active ? 'text-[#16130F] font-semibold' : 'text-[#16130F]/45'}>{st.label}</span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </div>
   );
 }
 
-function Preview({ t }) {
+const DEVICES = [
+  { id: 'desktop', label: 'Desktop', icon: Monitor, width: null },
+  { id: 'tablet', label: 'Tablet', icon: Tablet, width: 560 },
+  { id: 'mobile', label: 'Mobile', icon: Smartphone, width: 340 },
+];
+
+function PreviewView({ t }) {
   const ready = t >= 10;
+  const [device, setDevice] = useState('desktop');
   const [reloads, setReloads] = useState(0);
   const [reloading, setReloading] = useState(false);
+  const frameWidth = DEVICES.find((d) => d.id === device).width;
   const reload = () => {
     if (!ready || reloading) return;
     setReloading(true);
@@ -550,91 +624,121 @@ function Preview({ t }) {
       setReloading(false);
     }, 600);
   };
+  const live = ready && !reloading;
+
   return (
-    <div className="w-full bg-[#EFEDE7] p-3 sm:p-4 flex flex-col">
-      <div className="flex items-center gap-2 mb-3 text-[11px] text-[#16130F]/55">
-        <span className="flex-1 h-7 rounded-lg bg-white ring-1 ring-black/[0.06] px-2.5 flex items-center gap-1.5 font-mono">
-          <PiLockSimpleBold className="w-3 h-3 opacity-50" /> localhost:5173
+    <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-white">
+      <div className="h-12 shrink-0 px-2.5 flex items-center gap-2 border-b border-black/[0.06]">
+        <div className="hidden sm:flex items-center gap-0.5 p-0.5 rounded-full bg-[#F3F1EC]" role="radiogroup" aria-label="Device size">
+          {DEVICES.map((d) => {
+            const Icon = d.icon;
+            const on = device === d.id;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                aria-label={d.label}
+                onClick={() => setDevice(d.id)}
+                className={`grid place-items-center w-8 h-7 rounded-full transition cursor-pointer ${on ? 'bg-white text-[#16130F] shadow-[0_1px_2px_rgba(22,19,15,.15)]' : 'text-[#16130F]/45 hover:text-[#16130F]'}`}
+              >
+                <Icon className="w-3.5 h-3.5" strokeWidth={2.2} />
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex-1 min-w-0 max-w-[420px] mx-auto h-8 rounded-full bg-[#F7F6F2] ring-1 ring-black/[0.06] pl-3 pr-1 flex items-center gap-1.5 font-mono text-[12px] text-[#16130F]/50">
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${live ? 'bg-[#22A06B]' : 'bg-[#16130F]/25'}`} />
+          <span className="shrink-0">{live ? 'preview' : 'not running'}</span>
+          <span className="flex-1 text-[#16130F]">/</span>
+          <button type="button" onClick={reload} aria-label="Reload preview" className="grid place-items-center w-6 h-6 rounded-full text-[#16130F]/55 hover:bg-white hover:text-[#16130F] cursor-pointer">
+            <RotateCw className={`w-3.5 h-3.5 ${reloading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+        <span className={`hidden lg:inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-[12.5px] font-semibold text-[#16130F]/70 ring-1 ring-black/[0.08] ${ready ? '' : 'opacity-35'}`}>
+          <ExternalLink className="w-3.5 h-3.5" strokeWidth={2.2} /> New tab
         </span>
-        <button
-          type="button"
-          onClick={reload}
-          aria-label="Reload preview"
-          className="grid place-items-center w-7 h-7 rounded-lg hover:bg-white/70 transition-colors"
-        >
-          <PiArrowClockwiseBold className={`w-3.5 h-3.5 ${!ready || reloading ? 'animate-spin' : ''}`} />
-        </button>
+        <span className="hidden sm:grid place-items-center w-8 h-8 rounded-full text-[#16130F]/55"><Maximize2 className="w-4 h-4" strokeWidth={2.2} /></span>
       </div>
-      <div className="flex-1 min-h-0">
-        {!ready ? <BootScreen t={t} /> : reloading ? <BootScreen t={9.6} /> : <AppPreview key={reloads} />}
+
+      <div className={`flex-1 min-h-0 overflow-hidden ${live && frameWidth ? 'preview-stage p-4' : ''}`}>
+        {!live ? (
+          <BootScreen t={reloading ? 9.6 : t} />
+        ) : (
+          <div className="h-full mx-auto transition-[max-width] duration-300 ease-out" style={{ maxWidth: frameWidth ?? '100%' }}>
+            <div className={`h-full overflow-hidden ${frameWidth ? 'rounded-[24px] ring-[6px] ring-[#16130F] shadow-[0_30px_60px_-24px_rgba(7,17,56,.55)]' : ''}`}>
+              <AppPreview key={reloads} />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
 /* --------------------------------- shell --------------------------------- */
+/* Mirrors pages/Builder.jsx: light canvas, chat panel, Preview/Code pill, ship buttons. */
 
 const VIEWS = [
-  { id: 'split', label: 'Split', icon: PiColumnsBold },
-  { id: 'code', label: 'Code', icon: PiCodeBold },
-  { id: 'preview', label: 'Preview', icon: PiMonitorPlayBold },
+  { id: 'preview', label: 'Preview', icon: Eye },
+  { id: 'code', label: 'Code', icon: Code2 },
 ];
 
-export function Harness({ onPromptSubmit }) {
+function statusFor(t) {
+  if (t >= 10) return { tone: 'text-[#17784F]', dot: 'bg-[#22A06B]', label: 'Running' };
+  if (t >= 9) return { tone: 'text-[#9A6B00]', dot: 'bg-[#E8A200] animate-pulse', label: 'Starting server' };
+  if (t >= 8) return { tone: 'text-[#9A6B00]', dot: 'bg-[#E8A200] animate-pulse', label: 'Installing packages' };
+  const writing = [...FILE_ORDER].reverse().find((f) => t >= FILES[f].start && t < FILES[f].done);
+  if (writing) return { tone: 'text-[#9A6B00]', dot: 'bg-[#E8A200] animate-pulse', label: `Writing ${writing}` };
+  if (t >= 1) return { tone: 'text-[#9A6B00]', dot: 'bg-[#E8A200] animate-pulse', label: 'Thinking' };
+  return { tone: 'text-[#16130F]/55', dot: 'bg-[#16130F]/30', label: 'Ready' };
+}
+
+export function Harness({ onPromptSubmit, wide = false }) {
   const ref = useRef(null);
   const [t, replay] = useTimeline(ref);
-  const [view, setView] = useState('split');
+  const [chosen, setChosen] = useState(null); // null: follow the build, like the editor does
+  const [panel, setPanel] = useState(null); // phones: chat | preview | code
   const [selected, setSelected] = useState(null);
   const ready = t >= 10;
+  const view = chosen ?? (ready ? 'preview' : 'code');
+  const mobilePanel = panel ?? (ready ? 'preview' : 'chat');
+  const status = statusFor(t);
 
   const openFile = (f) => {
     setSelected(f);
-    if (view === 'preview') setView('code');
+    setChosen('code');
+    setPanel('code');
   };
   const restart = () => {
     setSelected(null);
-    setView('split');
+    setChosen(null);
+    setPanel(null);
     replay();
   };
-
-  // What the single column shows on phones.
-  const mobilePanel = view === 'split' ? (ready ? 'preview' : 'chat') : view;
-
-  const chatCls = `${mobilePanel === 'chat' ? 'block' : 'hidden'} sm:block w-full ${view === 'split' ? 'sm:w-[54%]' : 'sm:w-[42%]'} lg:w-[300px] shrink-0 border-r border-black/[0.06]`;
-  const editorCls =
-    view === 'preview'
-      ? 'hidden'
-      : view === 'code'
-        ? `${mobilePanel === 'code' ? 'flex' : 'hidden'} sm:flex flex-1 min-w-0`
-        : 'hidden lg:flex flex-1 min-w-0';
-  const previewCls =
-    view === 'code'
-      ? 'hidden'
-      : view === 'preview'
-        ? 'flex flex-1 min-w-0'
-        : `${mobilePanel === 'preview' ? 'flex' : 'hidden'} sm:flex flex-1 min-w-0 lg:flex-none lg:w-[34%]`;
 
   return (
     <div
       ref={ref}
-      className="relative mx-auto max-w-[1160px] rounded-[22px] p-1.5 sm:p-2 bg-white/25 ring-1 ring-white/40 backdrop-blur-md shadow-[0_40px_100px_-30px_rgba(7,17,56,.55)] text-left"
+      className={`relative mx-auto ${wide ? 'max-w-none' : 'max-w-[1160px]'} rounded-[26px] p-1.5 sm:p-2 bg-white/30 ring-1 ring-white/50 backdrop-blur-md shadow-[0_40px_100px_-30px_rgba(7,17,56,.55)] text-left`}
     >
-      <div className="rounded-[16px] overflow-hidden bg-white ring-1 ring-black/[0.06]">
-        <div className="h-12 flex items-center gap-2.5 px-3 sm:px-4 border-b border-black/[0.06] bg-white">
-          <div className="hidden sm:flex items-center gap-1.5 mr-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
+      <div className="editor-canvas rounded-[20px] overflow-hidden ring-1 ring-black/[0.06] text-[#16130F]">
+        {/* Header, as in the editor */}
+        <div className="h-14 flex items-center gap-2 px-3 sm:px-4">
+          <span className="hidden sm:grid place-items-center w-9 h-9 rounded-full bg-white/70 ring-1 ring-black/[0.06] text-[#16130F]/65">
+            <ChevronLeft className="w-4 h-4" strokeWidth={2.4} />
+          </span>
+          <DevPilotLogo className="w-8 h-8 shrink-0 rounded-[9px] shadow-[0_4px_12px_-4px_rgba(7,17,56,.5)]" alt="" />
+          <div className="min-w-0 flex flex-col leading-tight">
+            <span className="truncate text-[14px] font-semibold max-w-[160px] sm:max-w-[240px]">Habit Tracker with Streaks</span>
+            <span className={`inline-flex items-center gap-1.5 text-[11.5px] font-medium ${status.tone}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
+              {status.label}
+            </span>
           </div>
-          <DevPilotLogo className="w-6 h-6 shrink-0" alt="" />
-          <span className="hidden min-[420px]:flex items-center gap-1.5 text-[13px] font-medium text-[#16130F]">
-            habit-tracker <PiCaretDownBold className="w-3 h-3 opacity-40" />
-          </span>
-          <span className="hidden md:flex items-center gap-1 h-6 px-2 rounded-md bg-[#F3F1EC] text-[11px] font-mono text-[#16130F]/60">
-            <PiGitBranchBold className="w-3 h-3" /> main
-          </span>
 
-          <div role="tablist" aria-label="View" className="ml-auto lg:mx-auto flex items-center gap-1 p-1 rounded-lg bg-[#F3F1EC] text-[12px] font-medium">
+          <div role="tablist" aria-label="Workspace view" className="hidden lg:flex mx-auto items-center gap-0.5 p-1 rounded-full bg-white/70 backdrop-blur-md ring-1 ring-black/[0.06] shadow-[0_6px_20px_-10px_rgba(7,17,56,.35)]">
             {VIEWS.map((v) => {
               const Icon = v.icon;
               const on = view === v.id;
@@ -644,47 +748,74 @@ export function Harness({ onPromptSubmit }) {
                   type="button"
                   role="tab"
                   aria-selected={on}
-                  onClick={() => setView(v.id)}
-                  className="relative flex items-center gap-1.5 h-7 px-2.5 rounded-md"
+                  onClick={() => setChosen(v.id)}
+                  className={`relative flex items-center gap-1.5 h-8 px-4 rounded-full text-[13px] font-semibold transition-colors cursor-pointer ${on ? 'text-white' : 'text-[#16130F]/60 hover:text-[#16130F]'}`}
                 >
-                  {on && (
-                    <motion.span
-                      layoutId="demo-view"
-                      className="absolute inset-0 rounded-md bg-white shadow-[0_1px_2px_rgba(22,19,15,.12)]"
-                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                    />
-                  )}
-                  <span className={`relative flex items-center gap-1.5 transition-colors ${on ? 'text-[#16130F]' : 'text-[#16130F]/55 hover:text-[#16130F]'}`}>
-                    <Icon className="w-3.5 h-3.5" /> <span className="hidden sm:inline">{v.label}</span>
-                  </span>
+                  {on && <motion.span layoutId="demo-view-pill" className="absolute inset-0 rounded-full bg-[#16130F] shadow-[inset_0_1px_0_rgba(255,255,255,.18)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                  <Icon className="relative w-4 h-4" strokeWidth={2.2} />
+                  <span className="relative">{v.label}</span>
                 </button>
               );
             })}
           </div>
 
-          <span className={`hidden md:flex items-center gap-1.5 text-[12px] font-medium ${ready ? 'text-[#17784F]' : 'text-[#9A6B00]'}`}>
-            <span className={`w-1.5 h-1.5 rounded-full ${ready ? 'bg-[#22A06B]' : 'bg-[#E8A200] animate-pulse'}`} />
-            {ready ? 'Running' : 'Building'}
-          </span>
-          <button
-            type="button"
-            onClick={restart}
-            className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg ring-1 ring-black/10 text-[12px] font-medium text-[#16130F]/70 hover:text-[#16130F] hover:ring-black/20 transition"
-          >
-            <PiArrowCounterClockwiseBold className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Replay</span>
-          </button>
+          <div className="ml-auto lg:ml-0 flex items-center gap-1.5 sm:gap-2">
+            <button type="button" onClick={restart} title="Replay the build" aria-label="Replay the build" className="pill-white h-9 w-9 sm:w-auto sm:px-3.5 text-[13px] font-semibold">
+              <RotateCcw className="w-4 h-4" strokeWidth={2.2} />
+              <span className="hidden xl:inline">Replay</span>
+            </button>
+            <span className="hidden md:inline-flex pill-white h-9 px-3.5 text-[13px] font-semibold cursor-default">
+              <Download className="w-4 h-4" strokeWidth={2.2} /> <span className="hidden xl:inline">Export ZIP</span>
+            </span>
+            <span className="hidden md:inline-flex pill-white h-9 px-3.5 text-[13px] font-semibold cursor-default">
+              <SiGithub className="w-4 h-4" /> <span className="hidden xl:inline">GitHub</span>
+            </span>
+            <span className="btn-hot h-9 px-4 gap-2 text-[13px] font-semibold rounded-full cursor-default">
+              <Rocket className="w-4 h-4" strokeWidth={2.2} /> Publish
+            </span>
+          </div>
         </div>
 
-        <div className="flex h-[460px] sm:h-[500px]">
-          <div className={chatCls}>
-            <Transcript t={t} onSubmit={onPromptSubmit} onOpenFile={openFile} />
+        {/* Phone panel switcher, as in the editor */}
+        <div className="lg:hidden px-3 pb-2">
+          <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-white/75 ring-1 ring-black/[0.06]">
+            {[{ id: 'chat', label: 'Chat', icon: MessageSquare }, ...VIEWS].map((p) => {
+              const Icon = p.icon;
+              const on = mobilePanel === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => {
+                    setPanel(p.id);
+                    if (p.id !== 'chat') setChosen(p.id);
+                  }}
+                  className={`flex items-center justify-center gap-1.5 h-8 rounded-full text-[12.5px] font-semibold cursor-pointer ${on ? 'bg-[#16130F] text-white' : 'text-[#16130F]/60'}`}
+                >
+                  <Icon className="w-3.5 h-3.5" /> {p.label}
+                </button>
+              );
+            })}
           </div>
-          <div className={editorCls}>
-            <Editor t={t} selected={selected} onSelect={openFile} wide={view === 'code'} />
-          </div>
-          <div className={previewCls}>
-            <Preview t={t} />
-          </div>
+        </div>
+
+        <div className="flex gap-3 px-2 sm:px-3 pb-2 sm:pb-3 h-[520px] sm:h-[580px]">
+          <section
+            aria-label="DevPilot conversation"
+            data-empty="false"
+            className={`${mobilePanel === 'chat' ? 'flex' : 'hidden'} lg:flex w-full lg:w-[330px] xl:w-[350px] shrink-0 flex-col min-h-0 rounded-[18px] overflow-hidden chat-cloud ring-1 ring-black/[0.07] shadow-[0_20px_50px_-30px_rgba(22,19,15,.35)]`}
+          >
+            <Transcript t={t} onSubmit={onPromptSubmit} onOpenFile={openFile} activeFile={view === 'code' ? selected : null} />
+          </section>
+
+          <main
+            aria-label="Code and preview"
+            className={`${mobilePanel === 'chat' ? 'hidden' : 'flex'} lg:flex flex-1 min-w-0 min-h-0 flex-col rounded-[18px] overflow-hidden ring-1 shadow-[0_24px_60px_-32px_rgba(22,19,15,.45)] ${
+              view === 'code' ? 'bg-[#16171B] ring-black/40' : 'bg-white ring-black/[0.07]'
+            }`}
+          >
+            {view === 'code' ? <CodeView t={t} selected={selected} onSelect={openFile} /> : <PreviewView t={t} />}
+          </main>
         </div>
       </div>
     </div>

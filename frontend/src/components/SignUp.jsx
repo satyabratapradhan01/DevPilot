@@ -14,6 +14,7 @@ import { ApiContext } from '../context/ApiContext';
 import { apiError } from '../utils/apiError';
 import AuthLayout, { Alert, Divider, SocialButtons } from './auth/AuthLayout';
 import OtpInput from './auth/OtpInput';
+import { takeAfterAuth } from '../utils/draft';
 
 const PROFESSIONS = [
   'Software Engineer',
@@ -115,7 +116,7 @@ export default function SignUp() {
       });
 
       localStorage.setItem('token', res.data.token);
-      navigate('/dashboard', { state: { initialPrompt: location.state?.initialPrompt || '' } });
+      navigate(takeAfterAuth(), { state: { initialPrompt: location.state?.initialPrompt || '' } });
     } catch (err) {
       setError(apiError(err, 'Registration failed.'));
     } finally {

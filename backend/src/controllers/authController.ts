@@ -179,3 +179,24 @@ export const getMe = async (req: AuthRequest, res: Response) => {
     return res.status(500).json({ message: err.message });
   }
 };
+
+/** PATCH /api/auth/me: update the editable profile fields. */
+export const updateMe = async (req: AuthRequest, res: Response) => {
+  try {
+    const { name, profession } = req.body ?? {};
+    const update: Record<string, string> = {};
+    if (typeof name === "string") {
+      if (!name.trim() || name.trim().length > 80) return res.status(400).json({ message: "Name must be 1 to 80 characters." });
+      update.name = name.trim();
+    }
+    if (typeof profession === "string") {
+      if (profession.trim().length > 80) return res.status(400).json({ message: "Profession must be under 80 characters." });
+      update.profession = profession.trim();
+    }
+    const user = await User.findByIdAndUpdate(req.userId, update, { new: true }).select("-__v");
+    if (!user) return res.status(404).json({ message: "User not found" });
+    return res.json({ user });
+  } catch (err: any) {
+    return res.status(500).json({ message: err.message });
+  }
+};

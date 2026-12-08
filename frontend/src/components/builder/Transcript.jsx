@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   PiArrowClockwiseBold,
-  PiArrowUpBold,
   PiCaretRightBold,
   PiCheckCircleFill,
   PiStopFill,
   PiWarningCircleFill,
 } from 'react-icons/pi';
+import { Check, ClipboardList, FileText, FlaskConical, Hammer, Play, Wrench } from 'lucide-react';
 import DevPilotLogo from '../DevPilotLogo';
+import PromptComposer from '../PromptComposer';
 import { parseStream } from '../../utils/streamParser';
 
 /* ----------------------------- helpers ----------------------------- */
@@ -119,6 +120,146 @@ function ToolRow({ action, existed, onOpen, turnDone, active }) {
   );
 }
 
+/* ------------------------------ harness ------------------------------ */
+
+const STEPS = [
+  { id: 'plan', label: 'Plan', icon: ClipboardList, running: 'Planning the build…' },
+  { id: 'build', label: 'Build', icon: Hammer, running: 'Building…' },
+  { id: 'test', label: 'Test', icon: FlaskConical, running: 'Testing the output…' },
+  { id: 'fix', label: 'Fix', icon: Wrench, running: 'Fixing what the checks found…' },
+];
+
+function phaseLabel(phases = {}) {
+  const running = [...STEPS].reverse().find((s) => phases[s.id]?.state === 'start');
+  return running?.running;
+}
+
+/** Plan -> Build -> Test -> Fix, like watching an agent work through its loop. */
+function HarnessSteps({ turn }) {
+  const phases = turn.phases || {};
+  if (!Object.keys(phases).length) return null;
+  const visible = STEPS.filter((s) => s.id !== 'fix' || phases.fix);
+  return (
+    <ol className="flex flex-wrap items-center gap-1" aria-label="Agent steps">
+      {visible.map((step, i) => {
+        const p = phases[step.id];
+        const state = p?.state ?? (turn.status === 'streaming' ? 'pending' : 'idle');
+        const Icon = step.icon;
+        const tone =
+          state === 'done'
+            ? step.id === 'test' && p?.detail && p.detail !== 'All checks passed'
+              ? 'bg-[#FFF6DB] text-[#8A5A00] ring-[#E8A200]/25'
+              : 'bg-[#E7F6EE] text-[#17784F] ring-[#22A06B]/20'
+            : state === 'start'
+              ? 'bg-white text-[#16130F] ring-[#16130F]/15 shadow-[0_1px_2px_rgba(22,19,15,.08)]'
+              : state === 'skip'
+                ? 'bg-transparent text-[#16130F]/35 ring-[#16130F]/10 line-through decoration-[#16130F]/25'
+                : 'bg-transparent text-[#16130F]/35 ring-[#16130F]/10';
+        return (
+          <li key={step.id} className="flex items-center gap-1">
+            {i > 0 && <span className="w-2.5 h-px bg-[#16130F]/15" aria-hidden />}
+            <span title={p?.detail || ''} className={`inline-flex items-center gap-1 h-6 pl-1.5 pr-2 rounded-full ring-1 text-[11.5px] font-medium ${tone}`}>
+              {state === 'start' ? (
+                <span className="w-3 h-3 rounded-full border-[1.5px] border-current/20 border-t-current animate-spin" />
+              ) : state === 'done' ? (
+                <Check className="w-3 h-3" strokeWidth={3} />
+              ) : (
+                <Icon className="w-3 h-3" strokeWidth={2.2} />
+              )}
+              {step.label}
+              {state === 'done' && step.id === 'test' && p?.detail && <span className="opacity-70">· {p.detail}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function PlanCard({ turn, isLast, onApprove }) {
+  const [open, setOpen] = useState(true);
+  if (!turn.plan) return null;
+  const awaiting = turn.mode === 'plan' && turn.status === 'done';
+  return (
+    <div className="rounded-2xl bg-white ring-1 ring-black/[0.08] shadow-[0_1px_2px_rgba(22,19,15,.05)] overflow-hidden">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="w-full flex items-center gap-2 px-3.5 h-10 text-left border-b border-black/[0.06] cursor-pointer">
+        <ClipboardList className="w-4 h-4 text-[#2B5BFF]" />
+        <span className="text-[12.5px] font-semibold text-[#16130F]">{awaiting ? 'Proposed plan' : 'Plan'}</span>
+        {turn.status === 'streaming' && turn.phases?.plan?.state === 'start' && <span className="text-[11.5px] text-[#16130F]/40">writing…</span>}
+        <PiCaretRightBold className={`ml-auto w-3 h-3 text-[#16130F]/40 transition-transform ${open ? 'rotate-90' : ''}`} />
+      </button>
+      {open && (
+        <div className="px-3.5 py-3 max-h-[340px] overflow-y-auto [scrollbar-width:thin]">
+          <Prose text={turn.plan.trim()} />
+        </div>
+      )}
+      {awaiting && isLast && (
+        <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#FAF9F6] border-t border-black/[0.06]">
+          <button
+            type="button"
+            onClick={() => onApprove(turn.plan)}
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#16130F] text-white text-[12.5px] font-semibold hover:bg-black cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" /> Build this plan
+          </button>
+          <span className="text-[11.5px] text-[#16130F]/45">or reply below to change it</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CheckResults({ checks = [], streaming = false }) {
+  if (!checks.length) return null;
+  const last = checks[checks.length - 1];
+  const fixed = checks.length > 1 && last.ok;
+  const first = checks[0];
+  if (first.ok) {
+    return (
+      <div className="flex items-center gap-1.5 text-[12px] text-[#17784F]">
+        <FlaskConical className="w-3.5 h-3.5" /> Checks passed: imports, packages, icons and entry files look right.
+      </div>
+    );
+  }
+  return (
+    <details className="group rounded-xl bg-[#FFFBF0] ring-1 ring-[#E8A200]/25 px-3 py-2 text-[12.5px]">
+      <summary className="flex items-center gap-1.5 cursor-pointer list-none text-[#8A5A00] font-medium">
+        <FlaskConical className="w-3.5 h-3.5" />
+        {streaming && !last.ok
+          ? `Tests found ${last.issues.length} issue${last.issues.length > 1 ? 's' : ''}, fixing…`
+          : fixed
+          ? `Tests found ${first.issues.length} issue${first.issues.length > 1 ? 's' : ''}, fixed automatically`
+          : last.ok
+            ? 'Checks passed'
+            : `${last.issues.length} issue${last.issues.length > 1 ? 's' : ''} still open`}
+        <PiCaretRightBold className="ml-auto w-3 h-3 transition-transform group-open:rotate-90" />
+      </summary>
+      <ul className="mt-2 space-y-1 text-[#16130F]/65 list-disc pl-4">
+        {first.issues.map((i) => (
+          <li key={i}>{i}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function UserAttachments({ items = [] }) {
+  if (!items.length) return null;
+  return (
+    <div className="flex flex-wrap justify-end gap-1.5 mb-1.5">
+      {items.map((a, i) =>
+        a.kind === 'image' && a.thumb ? (
+          <img key={i} src={a.thumb} alt={a.name} title={a.name} className="w-16 h-16 rounded-xl object-cover ring-1 ring-black/10" />
+        ) : (
+          <span key={i} className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-white ring-1 ring-black/10 text-[12px] text-[#16130F]/70 max-w-[180px]">
+            <FileText className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{a.name}</span>
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
+
 /* ------------------------------ turns ------------------------------ */
 
 function Thinking({ turn, now }) {
@@ -130,7 +271,7 @@ function Thinking({ turn, now }) {
     return (
       <div>
         <div className="flex items-center gap-2 text-[13px]">
-          <span className="shimmer-text font-medium">{turn.notice || 'Thinking…'}</span>
+          <span className="shimmer-text font-medium">{turn.notice || phaseLabel(turn.phases) || 'Thinking…'}</span>
           <span className="text-[#16130F]/35 tabular-nums">{secs(elapsed)}</span>
         </div>
         {turn.thinking && (
@@ -168,7 +309,7 @@ function Thinking({ turn, now }) {
   );
 }
 
-function AssistantTurn({ turn, knownFiles, activePath, onOpenFile, onRetry, isLast }) {
+function AssistantTurn({ turn, knownFiles, activePath, onOpenFile, onRetry, onApprovePlan, isLast }) {
   const streaming = turn.status === 'streaming';
   const now = useNow(streaming);
   const { segments } = useMemo(() => parseStream(turn.raw), [turn.raw]);
@@ -185,7 +326,11 @@ function AssistantTurn({ turn, knownFiles, activePath, onOpenFile, onRetry, isLa
         )}
       </div>
 
+      <HarnessSteps turn={turn} />
+
       <Thinking turn={turn} now={now} />
+
+      <PlanCard turn={turn} isLast={isLast} onApprove={onApprovePlan} />
 
       {segments.map((s, i) =>
         s.kind === 'text' ? (
@@ -210,7 +355,9 @@ function AssistantTurn({ turn, knownFiles, activePath, onOpenFile, onRetry, isLa
         </div>
       )}
 
-      {turn.status === 'done' && (
+      <CheckResults checks={turn.checks} streaming={turn.status === 'streaming'} />
+
+      {turn.status === 'done' && (turn.raw || turn.mode !== 'plan') && (
         <div className="flex items-center gap-1.5 text-[12px] text-[#16130F]/45">
           <PiCheckCircleFill className="w-3.5 h-3.5 text-[#22A06B]" />
           Done in {secs(elapsed)}
@@ -251,76 +398,9 @@ function AssistantTurn({ turn, knownFiles, activePath, onOpenFile, onRetry, isLa
   );
 }
 
-/* ----------------------------- composer ----------------------------- */
-
-function Composer({ onSend, onStop, streaming }) {
-  const [value, setValue] = useState('');
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = '0px';
-    el.style.height = `${Math.min(el.scrollHeight, 180)}px`;
-  }, [value]);
-
-  const submit = () => {
-    const text = value.trim();
-    if (!text || streaming) return;
-    onSend(text);
-    setValue('');
-  };
-
-  return (
-    <div className="rounded-2xl bg-white ring-1 ring-black/10 shadow-[0_1px_2px_rgba(22,19,15,.05),0_8px_24px_-12px_rgba(22,19,15,.12)] focus-within:ring-[#16130F]/30 transition-shadow">
-      <label htmlFor="builder-composer" className="sr-only">Ask DevPilot for a change</label>
-      <textarea
-        id="builder-composer"
-        ref={ref}
-        rows={1}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-            e.preventDefault();
-            submit();
-          }
-        }}
-        placeholder={streaming ? 'DevPilot is working…' : 'Ask for a change, a fix or a new feature…'}
-        className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[13.5px] leading-[1.5] text-[#16130F] placeholder:text-[#16130F]/40 outline-none"
-      />
-      <div className="flex items-center justify-between px-3 pb-3 pt-1">
-        <span className="text-[11px] text-[#16130F]/35">
-          <kbd className="font-sans">Enter</kbd> to send · <kbd className="font-sans">Shift+Enter</kbd> new line
-        </span>
-        {streaming ? (
-          <button
-            type="button"
-            onClick={onStop}
-            aria-label="Stop generating"
-            className="grid place-items-center w-8 h-8 rounded-[10px] bg-[#16130F] text-white hover:bg-black transition-colors"
-          >
-            <PiStopFill className="w-3.5 h-3.5" />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={submit}
-            disabled={!value.trim()}
-            aria-label="Send"
-            className="btn-hot w-8 h-8 rounded-[10px] disabled:opacity-40 disabled:pointer-events-none"
-          >
-            <PiArrowUpBold className="w-4 h-4" />
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /* ----------------------------- transcript ----------------------------- */
 
-export default function Transcript({ turns, knownFilesBefore, activePath, onOpenFile, onSend, onStop, onRetry, streaming, emptyHint }) {
+export default function Transcript({ turns, knownFilesBefore, activePath, onOpenFile, onSend, onStop, onRetry, onApprovePlan, streaming, emptyHint }) {
   const scrollRef = useRef(null);
   const stickRef = useRef(true);
 
@@ -328,10 +408,10 @@ export default function Transcript({ turns, knownFilesBefore, activePath, onOpen
   useEffect(() => {
     const el = scrollRef.current;
     if (el && stickRef.current) el.scrollTop = el.scrollHeight;
-  }, [turns.length, last?.raw, last?.thinking, last?.status]);
+  }, [turns.length, last?.raw, last?.thinking, last?.plan, last?.checks, last?.status]);
 
   return (
-    <div className="flex flex-col h-full min-h-0 bg-[#FBFAF7]">
+    <div className="flex flex-col h-full min-h-0">
       <div
         ref={scrollRef}
         onScroll={(e) => {
@@ -343,11 +423,19 @@ export default function Transcript({ turns, knownFilesBefore, activePath, onOpen
         {turns.length === 0 && emptyHint}
         {turns.map((turn, i) =>
           turn.role === 'user' ? (
-            <div key={i} className="flex justify-end">
-              <div className="max-w-[88%] rounded-2xl rounded-br-md bg-[#16130F] px-3.5 py-2.5 text-[13.5px] leading-[1.5] text-white whitespace-pre-wrap">
-                {turn.content}
+            turn.auto ? (
+              <div key={i} className="flex items-center gap-2 text-[12px] font-medium text-[#8A5A00]">
+                <Wrench className="w-3.5 h-3.5" /> {turn.content}
+                <span className="flex-1 h-px bg-[#E8A200]/25" />
               </div>
-            </div>
+            ) : (
+              <div key={i} className="flex flex-col items-end">
+                <UserAttachments items={turn.attachments} />
+                <div className="max-w-[88%] rounded-2xl rounded-br-md bg-[#16130F] px-3.5 py-2.5 text-[13.5px] leading-[1.5] text-white whitespace-pre-wrap">
+                  {turn.content}
+                </div>
+              </div>
+            )
           ) : (
             <AssistantTurn
               key={turn.id}
@@ -356,13 +444,14 @@ export default function Transcript({ turns, knownFilesBefore, activePath, onOpen
               activePath={activePath}
               onOpenFile={onOpenFile}
               onRetry={onRetry}
+              onApprovePlan={(plan) => onApprovePlan?.(plan)}
               isLast={i === turns.length - 1}
             />
           ),
         )}
       </div>
       <div className="px-3 sm:px-4 pb-3 sm:pb-4 pt-1">
-        <Composer onSend={onSend} onStop={onStop} streaming={streaming} />
+        <PromptComposer id="builder-composer" variant="compact" onSubmit={onSend} onStop={onStop} streaming={streaming} />
       </div>
     </div>
   );

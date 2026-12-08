@@ -6,6 +6,7 @@ import {
   sendLoginOTP,
   verifyLoginOTP,
   getMe,
+  updateMe,
 } from "../controllers/authController";
 import {
   googleAuth,
@@ -14,6 +15,7 @@ import {
   githubCallback,
 } from "../controllers/oauthController";
 import { requireAuth } from "../middleware/authMiddleware";
+import { githubConnectCallback } from "../controllers/shipController";
 
 const authRouter = express.Router();
 
@@ -31,7 +33,9 @@ authRouter.get("/google", googleAuth);
 authRouter.get("/google/callback", googleCallback);
 authRouter.get("/github", githubAuth);
 authRouter.get("/github/callback", githubCallback);
+authRouter.get("/github/callback/connect", githubConnectCallback);
 
 authRouter.get("/me", requireAuth, getMe);
+authRouter.patch("/me", requireAuth, updateMe);
 
 export default authRouter;

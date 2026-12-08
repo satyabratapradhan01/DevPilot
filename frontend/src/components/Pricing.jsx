@@ -345,7 +345,7 @@ export default function Pricing({ onSelectPlan, onContactSales }) {
             kind="free"
             label="Free plan includes:"
             button="pill-white"
-            onClick={onSelectPlan}
+            onClick={() => onSelectPlan('free')}
             priceSlot={
               <span className="flex items-baseline gap-1.5">
                 <span className="text-[28px] font-semibold tracking-[-0.03em] text-[#16130F]">₹0</span>
@@ -356,7 +356,7 @@ export default function Pricing({ onSelectPlan, onContactSales }) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 md:py-3">
             {PAID_PLANS.map((plan, i) => (
-              <PlanCard key={plan.id} plan={plan} yearly={yearly} index={i} onSelect={onSelectPlan} />
+              <PlanCard key={plan.id} plan={plan} yearly={yearly} index={i} onSelect={() => onSelectPlan(plan.id, yearly)} />
             ))}
           </div>
 
@@ -365,7 +365,7 @@ export default function Pricing({ onSelectPlan, onContactSales }) {
             kind="enterprise"
             label="Enterprise includes:"
             button="pill-ink"
-            onClick={onContactSales ?? onSelectPlan}
+            onClick={onContactSales ?? (() => onSelectPlan('free'))}
             priceSlot={<PiBuildingsBold className="w-5 h-5 text-[#16130F]/30" />}
           />
 

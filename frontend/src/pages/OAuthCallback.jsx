@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { takeAfterAuth } from '../utils/draft';
 
 export default function OAuthCallback() {
   const navigate = useNavigate();
@@ -12,7 +13,7 @@ export default function OAuthCallback() {
 
     if (token) {
       localStorage.setItem("token", token);
-      navigate("/dashboard", { replace: true });
+      navigate(takeAfterAuth(), { replace: true });
     } else {
       navigate("/login", {
         replace: true,

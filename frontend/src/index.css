@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Geist+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap');
 @import "tailwindcss";
 
 :root {
@@ -18,11 +18,13 @@
 
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: Menlo, "SF Mono", Monaco, Consolas, "Liberation Mono", ui-monospace, monospace;
+  /* Code editor, explorer and terminal */
+  --font-code: Menlo, "SF Mono", Monaco, Consolas, "Liberation Mono", ui-monospace, monospace;
   /* Appbrew sets headlines in Doppio (commercial). If you license it, add its
      @font-face below and it takes over; until then Newsreader stands in. */
   --font-display: "Doppio", "Newsreader", "Iowan Old Style", Georgia, serif;
-  --font-label: "Geist Mono", "JetBrains Mono", ui-monospace, monospace;
+  --font-label: Menlo, "SF Mono", Monaco, Consolas, "Liberation Mono", ui-monospace, monospace;
 
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -289,11 +291,13 @@
 /* Prompt suggestion chips */
 .prompt-chip {
   appearance: none;
+  display: inline-flex;
+  align-items: center;
   white-space: nowrap;
   font: 500 13px/1.2 var(--font-sans);
   color: var(--ink);
   padding: 9px 14px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: rgba(255,255,255,.82);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -455,4 +459,80 @@
 }
 .pill-ink:hover { filter: brightness(1.15); transform: translateY(-1px); }
 .pill-white:active, .pill-glow:active, .pill-ink:active { transform: translateY(0); }
+}
+
+/* Prompt composer (Lovable/Emergent-style card) */
+.composer {
+  background: #fff;
+  border-radius: 24px;
+  box-shadow:
+    0 0 0 1px rgba(22,19,15,.07),
+    0 1px 2px rgba(22,19,15,.06),
+    0 28px 70px -24px rgba(7,17,56,.5);
+  transition: box-shadow .2s ease;
+}
+.composer:focus-within {
+  box-shadow:
+    0 0 0 1px rgba(22,19,15,.16),
+    0 0 0 5px rgba(255,255,255,.35),
+    0 1px 2px rgba(22,19,15,.06),
+    0 28px 70px -22px rgba(7,17,56,.55);
+}
+.composer-compact {
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgba(22,19,15,.1), 0 1px 2px rgba(22,19,15,.05), 0 10px 28px -14px rgba(22,19,15,.18);
+}
+.composer-compact:focus-within { box-shadow: 0 0 0 1px rgba(22,19,15,.28), 0 10px 28px -14px rgba(22,19,15,.22); }
+.composer-drag { box-shadow: 0 0 0 2px #2B5BFF, 0 28px 70px -24px rgba(43,91,255,.45); }
+
+@keyframes dp-bar { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+.dictation-bar { height: 4px; animation: dp-bar .9s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .dictation-bar { animation: none; height: 8px; } }
+
+/* Dashboard sky band */
+.dash-sky {
+  background-color: #1747C9;
+  background-image:
+    linear-gradient(180deg, rgba(7,17,56,.55) 0%, rgba(10,34,131,.18) 38%, rgba(23,71,201,0) 60%),
+    url('/images/hero-sky.jpg');
+  background-size: cover;
+  background-position: center 35%;
+}
+
+/* Editor: washed sky behind floating panels */
+/* Editor canvas: quiet off-white so the app and code stay the focus. */
+.editor-canvas {
+  background-color: #F3F2EE;
+  background-image: radial-gradient(120% 60% at 50% -10%, #FFFFFF 0%, rgba(255,255,255,0) 70%);
+}
+/* Chat / prompt panel: white with a faint wash of the homepage sky. */
+.chat-cloud {
+  position: relative;
+  isolation: isolate;
+  background-color: #FFFFFF;
+}
+.chat-cloud::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(180deg, rgba(255,255,255,.55) 0%, rgba(255,255,255,.82) 45%, #FFFFFF 78%),
+    url('/images/hero-sky.jpg');
+  background-size: cover;
+  background-position: center 20%;
+  opacity: .42;
+  transition: opacity .4s ease;
+}
+/* Once a conversation starts, keep only a light tint at the top so text stays crisp. */
+.chat-cloud[data-empty='false']::before {
+  opacity: .22;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 32%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 32%);
+}
+.preview-stage {
+  background-color: #F3F2EE;
+  background-image: radial-gradient(rgba(22,19,15,.09) 1px, transparent 1px);
+  background-size: 16px 16px;
 }
