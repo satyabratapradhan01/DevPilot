@@ -14,6 +14,7 @@ import { ApiContext } from '../context/ApiContext';
 import { useWebContainer } from '../hooks/useWebContainer';
 import { useRuntime } from '../hooks/useRuntime';
 import { apiError } from '../utils/apiError';
+import { loadProject, newProjectId, saveProject } from '../utils/projects';
 import { commandsFrom, parseStream, readEventStream } from '../utils/streamParser';
 import DevPilotLogo from '../components/DevPilotLogo';
 import Transcript from '../components/builder/Transcript';
@@ -50,8 +51,10 @@ export default function Builder() {
   const runtime = useRuntime(webcontainer);
 
   const initial = useMemo(() => {
-    const fromQuery = new URLSearchParams(location.search).get('prompt');
-    return location.state || (fromQuery ? { prompt: fromQuery } : {});
+    const q = new URLSearchParams(location.search);
+    const fromQuery = q.get('prompt');
+    const projectId = q.get('project');
+    return location.state || (projectId ? { projectId } : fromQuery ? { prompt: fromQuery } : {});
   }, [location.state, location.search]);
 
   const [turns, setTurns] = useState([]);
@@ -75,6 +78,7 @@ export default function Builder() {
   const startedRef = useRef(false);
   const unmountTimer = useRef(null);
   const autoPreviewRef = useRef(false);
+  const projectIdRef = useRef(null);
 
   /* ---------------------------- derived state ---------------------------- */
 
@@ -257,12 +261,16 @@ export default function Builder() {
           ({ prompts, uiPrompts } = res.data);
           patchTurn(id, { notice: undefined });
         }
+        if (!projectIdRef.current) {
+          projectIdRef.current = newProjectId();
+          navigate(`/editor?project=${projectIdRef.current}`, { replace: true });
+        }
         const base = uiPrompts?.[0] ? completedFiles(uiPrompts[0]) : {};
         committedRef.current = { ...base, ...committedRef.current };
         setCommitted(committedRef.current);
         return [...prompts.map((content) => ({ role: 'user', content })), { role: 'user', content: prompt }];
       }, prompt),
-    [backendUrl, patchTurn, runTurn],
+    [backendUrl, patchTurn, runTurn, navigate],
   );
 
   const send = useCallback(
@@ -304,7 +312,15 @@ export default function Builder() {
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
-    if (initial.chatResponse && initial.llmMessages?.length) {
+    const saved = initial.projectId ? loadProject(initial.projectId) : null;
+    if (saved) {
+      projectIdRef.current = saved.id;
+      committedRef.current = saved.files || {};
+      setCommitted(committedRef.current);
+      llmRef.current = saved.llm || [];
+      setTurns((saved.turns || []).map((t) => (t.status === 'streaming' ? { ...t, status: 'stopped' } : t)));
+      if (Object.keys(committedRef.current).length) runtime.sync(committedRef.current, []);
+    } else if (initial.chatResponse && initial.llmMessages?.length) {
       // Older navigation shape: a finished response was passed in.
       const raw = initial.chatResponse;
       const base = initial.uiPrompts?.[0] ? completedFiles(initial.uiPrompts[0]) : {};
@@ -325,11 +341,27 @@ export default function Builder() {
 
   // Late-booting WebContainer: replay the latest files into it.
   useEffect(() => {
-    if (webcontainer && !runtime.started.current && !streaming && Object.keys(committedRef.current).length && llmRef.current.length) {
+    if (webcontainer && !runtime.started.current && !streaming && Object.keys(committedRef.current).length && (llmRef.current.length || projectIdRef.current)) {
       const lastRaw = llmRef.current[llmRef.current.length - 1]?.content || '';
       runtime.sync(committedRef.current, commandsFrom(lastRaw));
     }
   }, [webcontainer, streaming, runtime]);
+
+  // Save to this browser whenever a turn settles or a file is edited.
+  useEffect(() => {
+    if (streaming || !projectIdRef.current || !turns.length) return undefined;
+    const id = setTimeout(() => {
+      saveProject({
+        id: projectIdRef.current,
+        title,
+        prompt: turns.find((t) => t.role === 'user')?.content || '',
+        files: committedRef.current,
+        llm: llmRef.current,
+        turns: turns.map((t) => (t.role === 'assistant' ? { ...t, thinking: (t.thinking || '').slice(-4000) } : t)),
+      });
+    }, 600);
+    return () => clearTimeout(id);
+  }, [turns, committed, streaming, title]);
 
   // Abort an in-flight stream when leaving the page (but survive StrictMode's remount).
   useEffect(() => {

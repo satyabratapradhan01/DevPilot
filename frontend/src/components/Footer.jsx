@@ -80,17 +80,6 @@ export default function Footer() {
 
         <div className="mt-6 pt-6 border-t border-black/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-[13.5px] text-[#16130F]/55">
           <p>© {new Date().getFullYear()} DevPilot. Made in India.</p>
-          <p>
-            Sky photo by{' '}
-            <a href="https://commons.wikimedia.org/wiki/File:White_Cumulus_Clouds_against_Blue_Sky.jpg" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[#16130F]">
-              Vanlewen
-            </a>
-            ,{' '}
-            <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[#16130F]">
-              CC BY-SA 4.0
-            </a>
-            , cropped
-          </p>
           <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-[#16130F]">
             <PiGithubLogoFill className="w-4 h-4" /> GitHub
           </a>

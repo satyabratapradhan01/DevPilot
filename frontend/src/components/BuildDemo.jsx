@@ -580,7 +580,7 @@ const VIEWS = [
   { id: 'preview', label: 'Preview', icon: PiMonitorPlayBold },
 ];
 
-function Harness({ onPromptSubmit }) {
+export function Harness({ onPromptSubmit }) {
   const ref = useRef(null);
   const [t, replay] = useTimeline(ref);
   const [view, setView] = useState('split');
