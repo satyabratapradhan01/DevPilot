@@ -44,28 +44,129 @@ export const FEATURES = [
   },
 ];
 
-export const PRICING_TIERS = [
+// ---------------------------------------------------------------------------
+// Pricing (placeholder numbers: edit freely). Prices are in INR per month;
+// `yearly` is the per-month price when billed yearly. Icon keys map to
+// Phosphor icons in components/Pricing.jsx.
+// ---------------------------------------------------------------------------
+export const FREE_PLAN = {
+  name: 'Free',
+  tagline: 'Try DevPilot on your first projects.',
+  sub: 'Need more? Upgrade any time, no lock-in.',
+  cta: 'Start free',
+  includes: [
+    { icon: 'sparkle', strong: '30', text: 'generations / 30 days' },
+    { icon: 'folder', strong: '3', text: 'active projects' },
+    { icon: 'stack', strong: 'React + Node', text: 'templates' },
+    { icon: 'play', text: 'Live in-browser preview' },
+    { icon: 'code', text: 'Monaco code editor' },
+    { icon: 'chat', text: 'Community support' },
+  ],
+};
+
+export const PAID_PLANS = [
   {
-    name: 'Developer',
-    price: '$0',
-    description: 'Perfect for personal portfolios and experimental subdomains.',
-    features: ['1 Site', 'Community Hosting', 'Full Code Access', 'Standard CDN'],
-    cta: 'Build My Site',
+    id: 'starter',
+    name: 'Starter',
+    icon: 'plane',
+    tagline: 'For students and solo makers.',
+    monthly: 499,
+    yearly: 399,
+    cta: 'Get Starter',
+    plusTitle: 'Everything in Free, plus:',
+    features: [
+      { icon: 'sparkle', strong: '300', text: 'generations / 30 days' },
+      { icon: 'folder', strong: '15', text: 'active projects' },
+      { icon: 'infinity', text: 'Auto-continuation for long outputs' },
+      { icon: 'chat', text: 'Follow-up chat with full history' },
+      { icon: 'lock', text: 'Private projects' },
+      { icon: 'headset', text: 'Email support' },
+    ],
   },
   {
-    name: 'Professional',
-    price: '$19',
-    description: 'The preferred choice for freelancers and production-grade client sites.',
-    features: ['Unlimited Sites', 'Custom Domains', 'White-labeling', 'Premium CDN', 'Priority Support'],
-    cta: 'Start Pro',
+    id: 'pro',
+    name: 'Pro',
+    icon: 'bolt',
+    tagline: 'For freelancers shipping client work.',
+    monthly: 1499,
+    yearly: 1199,
+    cta: 'Get Pro',
     highlighted: true,
+    plusTitle: 'Everything in Starter, plus:',
+    features: [
+      { icon: 'sparkle', strong: '1,500', text: 'generations / 30 days' },
+      { icon: 'folder', strong: 'Unlimited', text: 'projects' },
+      { icon: 'rocket', text: 'Priority generation queue' },
+      { icon: 'brain', text: 'Longer context for follow-ups' },
+      { icon: 'swap', text: 'Automatic model fallback' },
+      { icon: 'headset', text: 'Priority support · reply within 4 hours' },
+    ],
   },
   {
-    name: 'Agency',
-    price: 'Custom',
-    description: 'Enterprise-grade site management and dedicated infrastructure.',
-    features: ['SSO/SAML', 'Team Governance', 'Custom CI/CD Pipelines', '99.9% Sla', 'Account Manager'],
-    cta: 'Contact Sales',
+    id: 'business',
+    name: 'Business',
+    icon: 'crown',
+    tagline: 'For agencies and small teams.',
+    monthly: 3999,
+    yearly: 3199,
+    cta: 'Get Business',
+    plusTitle: 'Everything in Pro, plus:',
+    features: [
+      { icon: 'sparkle', strong: '5,000', text: 'generations / 30 days' },
+      { icon: 'users', strong: '10', text: 'team seats' },
+      { icon: 'stack', text: 'Shared team workspaces' },
+      { icon: 'chart', text: 'Usage analytics' },
+      { icon: 'shield', text: 'Roles and permissions' },
+    ],
+  },
+];
+
+export const ENTERPRISE_PLAN = {
+  name: 'Enterprise',
+  tagline: 'Rolling DevPilot out across a company or campus?',
+  cta: 'Talk to sales',
+  includes: [
+    { icon: 'sliders', strong: 'Custom', text: 'generation limits' },
+    { icon: 'users', strong: 'Unlimited', text: 'team seats' },
+    { icon: 'stack', text: 'Many workspaces under one account' },
+    { icon: 'layers', text: 'Everything in Business' },
+    { icon: 'headset', text: 'Dedicated support' },
+    { icon: 'receipt', text: 'A price quoted for your volume' },
+  ],
+  note: 'Enterprise gets custom limits, SSO, unlimited seats and a price quoted for your volume.',
+};
+
+// Comparison table: values per column [Free, Starter, Pro, Business, Enterprise].
+// true = included, false = not included, string = shown as text.
+export const PLAN_COMPARISON = [
+  {
+    group: 'Limits',
+    rows: [
+      { label: 'Generations / 30 days', values: ['30', '300', '1,500', '5,000', 'Custom'] },
+      { label: 'Active projects', values: ['3', '15', 'Unlimited', 'Unlimited', 'Custom'] },
+      { label: 'Team seats', values: ['1', '1', '1', '10', 'Unlimited'] },
+      { label: 'Workspaces', values: ['1', '1', '3', '10', 'Custom'] },
+    ],
+  },
+  {
+    group: 'Features',
+    rows: [
+      { label: 'React and Node templates', values: [true, true, true, true, true] },
+      { label: 'Live in-browser preview', values: [true, true, true, true, true] },
+      { label: 'Monaco code editor', values: [true, true, true, true, true] },
+      { label: 'Auto-continuation', values: [false, true, true, true, true] },
+      { label: 'Private projects', values: [false, true, true, true, true] },
+      { label: 'Priority generation queue', values: [false, false, true, true, true] },
+      { label: 'Shared team workspaces', values: [false, false, false, true, true] },
+      { label: 'Roles and permissions', values: [false, false, false, true, true] },
+      { label: 'SSO', values: [false, false, false, false, true] },
+    ],
+  },
+  {
+    group: 'Support',
+    rows: [
+      { label: 'Support', values: ['Community', 'Email', 'Priority', 'Priority', 'Dedicated'] },
+    ],
   },
 ];
 

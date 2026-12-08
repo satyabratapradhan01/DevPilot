@@ -1,71 +1,41 @@
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { Globe3D } from './ui/Globe3D';
-
-const GLOBAL_MARKERS = [
-  { lat: 40.7128, lng: -74.006, label: 'New York' },
-  { lat: 51.5074, lng: -0.1278, label: 'London' },
-  { lat: 35.6762, lng: 139.6503, label: 'Tokyo' },
-  { lat: -33.8688, lng: 151.2093, label: 'Sydney' },
-  { lat: 48.8566, lng: 2.3522, label: 'Paris' },
-  { lat: 28.6139, lng: 77.209, label: 'New Delhi' },
-  { lat: -22.9068, lng: -43.1729, label: 'Rio de Janeiro' },
-  { lat: 31.2304, lng: 121.4737, label: 'Shanghai' },
-  { lat: 25.2048, lng: 55.2708, label: 'Dubai' },
-  { lat: 1.3521, lng: 103.8198, label: 'Singapore' },
-  { lat: 37.5665, lng: 126.978, label: 'Seoul' },
-];
+import { PiArrowRightBold } from 'react-icons/pi';
+import DevPilotLogo from './DevPilotLogo';
 
 export default function FinalCTA({ onGetStarted }) {
   return (
-    <section className="py-24 px-6 bg-[#F8FAFC] border-t border-[#E2E8F0]">
-      <div className="max-w-7xl mx-auto">
-        <div className="relative min-h-[400px] w-full overflow-hidden rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] shadow-md">
-          <div className="relative z-10 p-8 sm:p-10 md:p-14 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#E0F2FE] border border-[#E2E8F0] text-xs font-semibold text-[#1E40AF] mb-6">
-              <Sparkles className="w-3.5 h-3.5 text-[#4F46E5]" />
-              <span>Built for global teams</span>
+    <section className="px-5 sm:px-6 pb-20 sm:pb-32 bg-[#F7F6F2]">
+      <div className="max-w-[1200px] mx-auto">
+        <div
+          className="sky-hero relative overflow-hidden rounded-[28px] px-5 sm:px-6 py-16 sm:py-28 text-center"
+          style={{
+            backgroundImage:
+              "linear-gradient(180deg, rgba(7,17,56,.45), rgba(10,34,131,.35)), radial-gradient(ellipse 60% 55% at 50% 45%, rgba(9,30,110,.55), transparent 75%), url('/images/hero-sky.jpg')",
+            backgroundPosition: 'left 35%',
+          }}
+        >
+          <div className="relative z-10">
+            <div className="app-tile mx-auto mb-8 w-[84px] h-[84px] rounded-[24px] grid place-items-center">
+              <DevPilotLogo className="w-[62%] h-[62%]" alt="" />
             </div>
-
-            <h2 className="mb-4 text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight text-[#0F172A]">
-              Ready to build your site{' '}
-              <span className="block text-[#4F46E5]">without the wait?</span>
+            <h2 className="font-display text-white text-[36px] sm:text-[64px] leading-[1.02] [text-shadow:0_2px_24px_rgba(7,17,56,.35)]">
+              Your next app is
+              <br />
+              <span className="text-[#CFE2FF]">one sentence away.</span>
             </h2>
-
-            <p className="mt-3 max-w-lg text-base md:text-lg text-[#64748B] leading-relaxed">
-              Start with a single prompt, refine in real time, and preview your working app in seconds.
+            <p className="mt-5 text-[17px] sm:text-[19px] text-white/90 max-w-[480px] mx-auto [text-shadow:0_1px_12px_rgba(7,17,56,.4)]">
+              Describe it, watch it build, and ship it today. Free to start.
             </p>
-
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={onGetStarted}
-                className="px-6 py-3 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-sm rounded-xl transition-colors inline-flex items-center gap-2 group shadow-sm cursor-pointer"
-              >
-                Start for free
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+              <button type="button" onClick={onGetStarted} className="btn-hot h-12 px-6 gap-2 text-[15.5px] font-semibold">
+                Start building free
+                <PiArrowRightBold className="w-4 h-4" />
               </button>
-              <a
-                href="#features"
-                className="px-6 py-3 bg-[#FFFFFF] hover:bg-[#E0F2FE] text-[#0F172A] hover:text-[#1E40AF] font-semibold text-sm rounded-xl border border-[#E2E8F0] transition-colors inline-flex items-center"
-              >
-                Learn More
+              <a href="#how-it-works" className="btn-white h-12 px-6 text-[15.5px]">
+                See how it works
               </a>
             </div>
           </div>
-
-          {/* Interactive 3D Globe anchored at bottom-right */}
-          <div className="pointer-events-auto absolute -right-40 -bottom-44 size-[420px] sm:-right-28 sm:-bottom-48 sm:size-[480px] md:-right-20 md:-bottom-56 md:size-[580px] opacity-90 sm:opacity-100">
-            <Globe3D
-              className="h-full w-full"
-              markers={GLOBAL_MARKERS}
-              config={{
-                atmosphereColor: '#4F46E5',
-                atmosphereIntensity: 20,
-                bumpScale: 5,
-                autoRotateSpeed: 0.3,
-              }}
-            />
-          </div>
+          <div className="sky-hero-fade absolute inset-x-0 bottom-0 h-40 opacity-60 pointer-events-none" />
         </div>
       </div>
     </section>

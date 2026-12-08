@@ -1,101 +1,99 @@
 import { Link } from 'react-router-dom';
-import DevPilotLogo from './DevPilotLogo';
+import { PiArrowRightBold, PiGithubLogoFill } from 'react-icons/pi';
+import { DevPilotWordmark } from './DevPilotLogo';
 
-const FOOTER_COLUMNS = [
+const REPO_URL = 'https://github.com/satyabratapradhan01/DevPilot';
+
+const COLUMNS = [
   {
-    title: 'Pages',
+    title: 'Product',
     links: [
-      { label: 'Examples', href: '#examples' },
+      { label: 'How it works', href: '#how-it-works' },
       { label: 'Features', href: '#features' },
+      { label: 'Examples', href: '#examples' },
       { label: 'Pricing', href: '#pricing' },
-      { label: 'Workspace', to: '/dashboard' },
     ],
   },
   {
-    title: 'Socials',
+    title: 'Resources',
     links: [
-      { label: 'GitHub', href: 'https://github.com' },
-      { label: 'Discord', href: '#' },
-      { label: 'Twitter', href: '#' },
-      { label: 'LinkedIn', href: '#' },
+      { label: 'Documentation', href: `${REPO_URL}#readme` },
+      { label: 'Source code', href: REPO_URL },
+      { label: 'Report an issue', href: `${REPO_URL}/issues` },
+      { label: 'FAQ', href: '#faq' },
     ],
   },
   {
-    title: 'Legal',
+    title: 'Account',
     links: [
-      { label: 'Privacy Policy', href: '#' },
-      { label: 'Terms of Service', href: '#' },
-      { label: 'Cookie Policy', href: '#' },
-    ],
-  },
-  {
-    title: 'Register',
-    links: [
-      { label: 'Sign Up', to: '/signup' },
-      { label: 'Login', to: '/login' },
+      { label: 'Sign up', to: '/signup' },
+      { label: 'Log in', to: '/login' },
       { label: 'Dashboard', to: '/dashboard' },
     ],
   },
 ];
 
+function FooterLink({ item }) {
+  const cls = 'text-[15px] text-[#16130F]/60 hover:text-[#16130F] transition-colors';
+  if (item.to) return <Link to={item.to} className={cls}>{item.label}</Link>;
+  const external = item.href.startsWith('http');
+  return (
+    <a href={item.href} className={cls} {...(external ? { target: '_blank', rel: 'noreferrer' } : {})}>
+      {item.label}
+    </a>
+  );
+}
+
 export default function Footer() {
   return (
-    <footer className="pt-16 pb-10 px-6 border-t border-[#E2E8F0] bg-[#FFFFFF] overflow-hidden">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex flex-col md:flex-row justify-between gap-12">
-          {/* Brand + Copyright */}
-          <div className="max-w-xs">
-            <div className="flex items-center gap-2.5 mb-3">
-              <DevPilotLogo className="w-7 h-7" />
-              <span className="font-bold text-base tracking-tight text-[#0F172A]">DevPilot</span>
-            </div>
-            <p className="text-sm text-[#64748B]">
-              © copyright DevPilot 2026. All rights reserved.
+    <footer className="bg-[#EFEDE7] px-5 sm:px-6 pt-20 pb-8 overflow-hidden">
+      <div className="max-w-[1200px] mx-auto">
+        <div className="grid grid-cols-2 md:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))] gap-10">
+          <div className="col-span-2 md:col-span-1 max-w-[340px]">
+            <DevPilotWordmark />
+            <p className="mt-4 text-[15px] leading-[1.55] text-[#16130F]/60">
+              The AI app builder that writes real code, runs it in your browser and lets you keep every file.
             </p>
+            <Link to="/signup" className="btn-navy mt-6 h-11 px-5 text-[14.5px]">
+              Start free
+              <PiArrowRightBold className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
-          {/* Four Link Columns */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-10 lg:gap-14">
-            {FOOTER_COLUMNS.map((col) => (
-              <div key={col.title}>
-                <h4 className="text-sm font-semibold text-[#0F172A] mb-4">{col.title}</h4>
-                <ul className="space-y-3 text-sm text-[#64748B]">
-                  {col.links.map((item) => (
-                    <li key={item.label}>
-                      {item.to ? (
-                        <Link
-                          to={item.to}
-                          className="hover:text-[#4F46E5] transition-colors"
-                        >
-                          {item.label}
-                        </Link>
-                      ) : (
-                        <a
-                          href={item.href}
-                          className="hover:text-[#4F46E5] transition-colors"
-                          {...(item.href.startsWith('http')
-                            ? { target: '_blank', rel: 'noreferrer' }
-                            : {})}
-                        >
-                          {item.label}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          {COLUMNS.map((col) => (
+            <div key={col.title}>
+              <h4 className="eyebrow text-[#16130F]/45 mb-5">{col.title}</h4>
+              <ul className="space-y-3">
+                {col.links.map((item) => (
+                  <li key={item.label}>
+                    <FooterLink item={item} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
 
-        {/* Oversized Subtle Brand Wordmark */}
-        <div
-          aria-hidden="true"
-          className="mt-16 pt-4 text-center select-none pointer-events-none"
-        >
-          <span className="text-6xl sm:text-8xl md:text-[10rem] lg:text-[12rem] font-extrabold tracking-tight leading-none bg-linear-to-b from-[#E2E8F0] to-[#F8FAFC] bg-clip-text text-transparent">
-            DevPilot
-          </span>
+        <div aria-hidden="true" className="mt-20 select-none pointer-events-none font-display text-center leading-[0.8] text-[22vw] lg:text-[260px] tracking-[-0.05em] text-[#16130F]/[0.06]">
+          DevPilot
+        </div>
+
+        <div className="mt-6 pt-6 border-t border-black/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-[13.5px] text-[#16130F]/55">
+          <p>© {new Date().getFullYear()} DevPilot. Made in India.</p>
+          <p>
+            Sky photo by{' '}
+            <a href="https://commons.wikimedia.org/wiki/File:White_Cumulus_Clouds_against_Blue_Sky.jpg" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[#16130F]">
+              Vanlewen
+            </a>
+            ,{' '}
+            <a href="https://creativecommons.org/licenses/by-sa/4.0" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[#16130F]">
+              CC BY-SA 4.0
+            </a>
+            , cropped
+          </p>
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 hover:text-[#16130F]">
+            <PiGithubLogoFill className="w-4 h-4" /> GitHub
+          </a>
         </div>
       </div>
     </footer>

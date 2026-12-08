@@ -1,131 +1,285 @@
-import { Menu, X, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
-import DevPilotLogo from './DevPilotLogo';
+import { useEffect, useRef, useState } from 'react';
+import {
+  PiArrowRightBold,
+  PiAtomDuotone,
+  PiBrowserDuotone,
+  PiCaretDownBold,
+  PiChartLineUpDuotone,
+  PiChatsCircleDuotone,
+  PiCodeDuotone,
+  PiGithubLogoDuotone,
+  PiListBold,
+  PiPlayCircleDuotone,
+  PiQuestionDuotone,
+  PiTerminalWindowDuotone,
+  PiXBold,
+  PiBookOpenTextDuotone,
+} from 'react-icons/pi';
+import { DevPilotWordmark } from './DevPilotLogo';
 
-const NAV_LINKS = [
-  { label: 'Examples', href: '#examples' },
-  { label: 'Features', href: '#features' },
-  { label: 'Pricing', href: '#pricing' },
+const REPO_URL = 'https://github.com/satyabratapradhan01/DevPilot';
+
+const MENUS = [
+  {
+    label: 'Product',
+    items: [
+      { icon: PiPlayCircleDuotone, title: 'How it works', desc: 'Prompt, generate, preview in three steps', href: '#how-it-works' },
+      { icon: PiCodeDuotone, title: 'Code editor', desc: 'Every file, editable in Monaco', href: '#features' },
+      { icon: PiTerminalWindowDuotone, title: 'In-browser runtime', desc: 'npm and Vite inside a WebContainer', href: '#features' },
+      { icon: PiChatsCircleDuotone, title: 'Follow-up chat', desc: 'Refine the project in conversation', href: '#features' },
+    ],
+  },
+  {
+    label: 'Use cases',
+    items: [
+      { icon: PiAtomDuotone, title: 'Web apps', desc: 'Boards, trackers, tools', href: '#examples' },
+      { icon: PiBrowserDuotone, title: 'Websites', desc: 'Landing pages and portfolios', href: '#examples' },
+      { icon: PiChartLineUpDuotone, title: 'Dashboards', desc: 'KPIs, tables and charts', href: '#examples' },
+      { icon: PiTerminalWindowDuotone, title: 'Node APIs', desc: 'Express services and webhooks', href: '#examples' },
+    ],
+  },
+  {
+    label: 'Resources',
+    items: [
+      { icon: PiBookOpenTextDuotone, title: 'Documentation', desc: 'Setup, architecture and API', href: `${REPO_URL}#readme`, external: true },
+      { icon: PiGithubLogoDuotone, title: 'GitHub', desc: 'Star the source code', href: REPO_URL, external: true },
+      { icon: PiQuestionDuotone, title: 'FAQ', desc: 'Answers to common questions', href: '#faq' },
+    ],
+  },
 ];
 
-export default function Navbar({ onLogin, onSignUp, onDashboard, isLoggedIn }) {
-  const [isOpen, setIsOpen] = useState(false);
+function AnnouncementBar() {
+  return (
+    <div className="announce-bar relative h-11 flex items-center justify-center px-4 overflow-hidden">
+      <a href="#how-it-works" className="flex items-center gap-3 sm:gap-4 text-white/90 hover:text-white transition-colors">
+        <span className="hidden sm:inline-flex items-center gap-2">
+          <span className="relative flex w-2 h-2">
+            <span className="absolute inset-0 rounded-full bg-[#3DDC84] animate-ping opacity-60" />
+            <span className="relative w-2 h-2 rounded-full bg-[#3DDC84]" />
+          </span>
+          <span className="eyebrow text-[10.5px] text-white/60">DevPilot 2.0, Live</span>
+        </span>
+        <span className="hidden sm:block h-4 w-px bg-white/15" />
+        <span className="text-[13px] sm:text-sm text-white/80">
+          <span className="font-mono text-[15px] text-white mr-1.5 tracking-tight">Prompt → Code → Preview</span>
+          <span className="hidden md:inline">all inside your browser</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-1 text-[12.5px] font-semibold text-[#16130F] shadow-sm">
+          See how
+          <PiArrowRightBold className="w-3 h-3" />
+        </span>
+      </a>
+    </div>
+  );
+}
+
+function MenuItem({ item, onNavigate }) {
+  const Icon = item.icon;
+  return (
+    <a
+      href={item.href}
+      onClick={onNavigate}
+      {...(item.external ? { target: '_blank', rel: 'noreferrer' } : {})}
+      className="group flex items-start gap-3 rounded-xl p-2.5 hover:bg-[#F3F1EC] transition-colors"
+    >
+      <span className="grid place-items-center w-9 h-9 shrink-0 rounded-[10px] bg-white ring-1 ring-black/[0.06] shadow-[0_1px_2px_rgba(22,19,15,.06)] text-[#0B2E9E] group-hover:bg-[#0B2E9E] group-hover:text-white transition-colors">
+        <Icon className="w-[19px] h-[19px]" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[14.5px] font-medium text-[#16130F]">{item.title}</span>
+        <span className="block text-[13px] text-[#16130F]/55 leading-snug">{item.desc}</span>
+      </span>
+    </a>
+  );
+}
+
+function DesktopMenu({ menu, open, onOpen, onClose, solid }) {
+  const closeTimer = useRef(null);
+  const enter = () => {
+    clearTimeout(closeTimer.current);
+    onOpen();
+  };
+  const leave = () => {
+    closeTimer.current = setTimeout(onClose, 120);
+  };
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-[#0F172A]/85 backdrop-blur-md border-b border-white/10">
-      <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        {/* Brand */}
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex items-center gap-2.5 cursor-pointer group"
-        >
-          <DevPilotLogo className="w-8 h-8 transition-transform group-hover:scale-105" />
-          <span className="font-bold text-lg tracking-tight text-white">DevPilot</span>
-        </button>
+    <div className="relative" onMouseEnter={enter} onMouseLeave={leave}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => (open ? onClose() : onOpen())}
+        className={`inline-flex items-center gap-1 h-10 px-3 rounded-lg text-[15px] font-medium transition-colors cursor-pointer ${
+          solid
+            ? `text-[#16130F]/75 hover:text-[#16130F] ${open ? 'text-[#16130F] bg-black/[0.04]' : ''}`
+            : `text-white/85 hover:text-white ${open ? 'text-white bg-white/10' : ''}`
+        }`}
+      >
+        {menu.label}
+        <PiCaretDownBold className={`w-3 h-3 opacity-60 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
 
-        {/* Center Nav Links */}
-        <nav className="hidden md:flex items-center gap-8">
-          {NAV_LINKS.map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              className="text-sm font-medium text-[#E0F2FE]/80 hover:text-white transition-colors"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        {/* Right Actions */}
-        <div className="hidden md:flex items-center gap-3">
-          {isLoggedIn ? (
-            <button
-              onClick={onDashboard}
-              className="px-4 py-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-semibold rounded-xl transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
-            >
-              Open Dashboard
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          ) : (
-            <>
-              <button
-                onClick={onLogin}
-                className="px-3.5 py-2 text-sm font-medium text-[#E0F2FE]/90 hover:text-white transition-colors cursor-pointer"
-              >
-                Log in
-              </button>
-              <button
-                onClick={onSignUp}
-                className="px-4 py-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white text-sm font-semibold rounded-xl transition-colors shadow-sm cursor-pointer"
-              >
-                Start for free
-              </button>
-            </>
-          )}
+      {open && (
+        <div className="absolute left-0 top-full pt-2">
+          <div className="menu-pop w-[340px] rounded-2xl bg-[#FBFAF7] p-2 shadow-[0_0_0_1px_rgba(22,19,15,.07),0_24px_48px_-16px_rgba(22,19,15,.35)]">
+            {menu.items.map((item) => (
+              <MenuItem key={item.title} item={item} onNavigate={onClose} />
+            ))}
+          </div>
         </div>
+      )}
+    </div>
+  );
+}
 
-        {/* Mobile Toggle */}
-        <button
-          type="button"
-          aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={isOpen}
-          className="md:hidden text-white hover:text-[#E0F2FE] p-1.5 rounded-lg transition-colors cursor-pointer"
-          onClick={() => setIsOpen(!isOpen)}
-        >
-          {isOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+export default function Navbar({ onLogin, onSignUp, onDashboard, isLoggedIn }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileSection, setMobileSection] = useState(null);
+  const [openMenu, setOpenMenu] = useState(null);
+  const [scrolled, setScrolled] = useState(false);
+  const navRef = useRef(null);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && setOpenMenu(null);
+    const onClick = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) setOpenMenu(null);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onClick);
+    };
+  }, []);
+
+  const solid = scrolled || mobileOpen;
+  const closeMobile = () => setMobileOpen(false);
+
+  return (
+    <header className="fixed top-0 inset-x-0 z-50" ref={navRef}>
+      <div className={`transition-[margin] duration-300 ${scrolled ? '-mt-11' : 'mt-0'}`} aria-hidden={scrolled}>
+        <AnnouncementBar />
       </div>
 
-      {/* Mobile Menu */}
-      {isOpen && (
-        <div className="md:hidden bg-[#0F172A]/95 border-t border-white/10 px-6 py-5 flex flex-col gap-4 shadow-md">
-          {NAV_LINKS.map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              onClick={() => setIsOpen(false)}
-              className="text-sm font-medium text-[#E0F2FE]/85 hover:text-white py-1 transition-colors"
-            >
-              {item.label}
+      <div
+        className={`transition-colors duration-300 ${
+          solid ? 'bg-[#F7F6F2]/90 backdrop-blur-xl shadow-[0_1px_0_rgba(22,19,15,.07)]' : 'bg-transparent'
+        }`}
+      >
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-6 h-[72px] flex items-center justify-between">
+          <div className="flex items-center gap-8">
+            <a href="#top" aria-label="DevPilot home" onClick={() => setOpenMenu(null)}>
+              <DevPilotWordmark tone={solid ? 'dark' : 'light'} />
             </a>
-          ))}
-          <div className="pt-3 border-t border-white/10 flex flex-col gap-2.5">
-            {isLoggedIn ? (
-              <button
-                onClick={() => {
-                  onDashboard();
-                  setIsOpen(false);
-                }}
-                className="w-full py-2.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold rounded-xl text-sm transition-colors"
+
+            <nav className="hidden lg:flex items-center gap-0.5" aria-label="Main">
+              {MENUS.map((menu) => (
+                <DesktopMenu
+                  key={menu.label}
+                  menu={menu}
+                  solid={solid}
+                  open={openMenu === menu.label}
+                  onOpen={() => setOpenMenu(menu.label)}
+                  onClose={() => setOpenMenu((cur) => (cur === menu.label ? null : cur))}
+                />
+              ))}
+              <a
+                href="#pricing"
+                className={`inline-flex items-center h-10 px-3 rounded-lg text-[15px] font-medium transition-colors ${
+                  solid ? 'text-[#16130F]/75 hover:text-[#16130F]' : 'text-white/85 hover:text-white'
+                }`}
               >
-                Open Dashboard
+                Pricing
+              </a>
+            </nav>
+          </div>
+
+          <div className="hidden md:flex items-center gap-2.5">
+            {isLoggedIn ? (
+              <button onClick={onDashboard} className="btn-navy h-[42px] px-5 text-[14.5px]">
+                Open dashboard
+                <PiArrowRightBold className="w-3.5 h-3.5" />
               </button>
             ) : (
               <>
-                <button
-                  onClick={() => {
-                    onLogin();
-                    setIsOpen(false);
-                  }}
-                  className="w-full py-2.5 text-sm font-medium text-white hover:bg-white/10 border border-white/15 rounded-xl transition-colors"
-                >
+                <button onClick={onLogin} className="btn-white h-[42px] px-5 text-[14.5px]">
                   Log in
                 </button>
-                <button
-                  onClick={() => {
-                    onSignUp();
-                    setIsOpen(false);
-                  }}
-                  className="w-full py-2.5 bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold rounded-xl text-sm transition-colors"
-                >
-                  Start for free
+                <button onClick={onSignUp} className="btn-navy h-[42px] px-5 text-[14.5px]">
+                  Start free
                 </button>
               </>
             )}
           </div>
+
+          <button
+            type="button"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className={`lg:hidden p-2 rounded-lg transition-colors cursor-pointer ${
+              solid ? 'text-[#16130F] hover:bg-black/5' : 'text-white hover:bg-white/10'
+            }`}
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? <PiXBold size={20} /> : <PiListBold size={20} />}
+          </button>
         </div>
-      )}
+
+        {mobileOpen && (
+          <div className="lg:hidden border-t border-black/5 px-5 pt-3 pb-5 bg-[#F7F6F2] max-h-[calc(100vh-72px)] overflow-y-auto">
+            {MENUS.map((menu) => {
+              const expanded = mobileSection === menu.label;
+              return (
+                <div key={menu.label} className="border-b border-black/5">
+                  <button
+                    type="button"
+                    aria-expanded={expanded}
+                    onClick={() => setMobileSection(expanded ? null : menu.label)}
+                    className="w-full flex items-center justify-between py-3.5 text-[16px] font-medium text-[#16130F] cursor-pointer"
+                  >
+                    {menu.label}
+                    <PiCaretDownBold className={`w-3.5 h-3.5 opacity-50 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                  </button>
+                  {expanded && (
+                    <div className="pb-3 -mx-2.5">
+                      {menu.items.map((item) => (
+                        <MenuItem key={item.title} item={item} onNavigate={closeMobile} />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <a href="#pricing" onClick={closeMobile} className="block py-3.5 text-[16px] font-medium text-[#16130F] border-b border-black/5">
+              Pricing
+            </a>
+            <div className="pt-5 grid grid-cols-2 gap-2.5 md:hidden">
+              {isLoggedIn ? (
+                <button onClick={() => { onDashboard(); closeMobile(); }} className="btn-navy col-span-2 h-11 text-sm">
+                  Open dashboard
+                </button>
+              ) : (
+                <>
+                  <button onClick={() => { onLogin(); closeMobile(); }} className="btn-white h-11 text-sm">
+                    Log in
+                  </button>
+                  <button onClick={() => { onSignUp(); closeMobile(); }} className="btn-navy h-11 text-sm">
+                    Start free
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
     </header>
   );
 }

@@ -1,180 +1,331 @@
-import { ArrowRight, ArrowUp, ChevronRight, Paperclip } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  PiArrowRightBold,
+  PiAtomDuotone,
+  PiBrowserDuotone,
+  PiChartLineUpDuotone,
+  PiMicrophone,
+  PiMicrophoneFill,
+  PiTerminalWindowDuotone,
+} from 'react-icons/pi';
+import { SiGooglegemini } from 'react-icons/si';
 
-const EXAMPLE_PROMPTS = [
+const MODES = [
   {
-    category: 'SaaS Website',
-    title: 'SaaS Product Landing Page',
-    prompt: 'Build a clean SaaS product landing page with hero, feature grid, pricing toggle, and FAQ',
+    id: 'react',
+    label: 'Web app',
+    icon: PiAtomDuotone,
+    placeholders: [
+      'Build a Kanban board with drag columns and search',
+      'Make a habit tracker with streaks and a weekly chart',
+      'Create a recipe app with filters and a shopping list',
+    ],
+    chips: [
+      { label: 'Kanban task board', prompt: 'Create a Kanban task board app with To Do, In Progress and Done columns, task modal and search' },
+      { label: 'Notes app with tags', prompt: 'Build a Notion-style notes app with sidebar folders, tags and instant search' },
+      { label: 'Expense tracker', prompt: 'Build a personal expense tracker with categories, monthly totals and a breakdown chart' },
+    ],
   },
   {
-    category: 'Web App',
-    title: 'Kanban Task Board',
-    prompt: 'Create a Kanban task board app with To Do, In Progress, and Done columns plus search',
+    id: 'site',
+    label: 'Website',
+    icon: PiBrowserDuotone,
+    placeholders: [
+      'Design a landing page for my coffee roastery',
+      'Make a minimal developer portfolio with case studies',
+      'Build a SaaS homepage with pricing toggle and FAQ',
+    ],
+    chips: [
+      { label: 'SaaS landing page', prompt: 'Build a clean SaaS landing page with hero, feature grid, pricing toggle and FAQ' },
+      { label: 'Developer portfolio', prompt: 'Design a minimal developer portfolio with selected projects, about and contact sections' },
+      { label: 'Restaurant site', prompt: 'Create a restaurant website with menu sections, opening hours and a reservation form' },
+    ],
   },
   {
-    category: 'Dashboard',
-    title: 'Personal Expense Tracker',
-    prompt: 'Build a personal finance & expense tracker dashboard with category breakdown and charts',
+    id: 'dashboard',
+    label: 'Dashboard',
+    icon: PiChartLineUpDuotone,
+    placeholders: [
+      'Create a revenue dashboard with KPI cards and charts',
+      'Build an API status page with uptime bars',
+      'Make an admin panel to manage users and roles',
+    ],
+    chips: [
+      { label: 'SaaS analytics', prompt: 'Build a SaaS revenue analytics dashboard with KPI cards, line chart and recent transactions table' },
+      { label: 'API status page', prompt: 'Build an API status page showing service health bars and an incident timeline' },
+      { label: 'Admin user table', prompt: 'Create an admin panel with a sortable users table, role badges and an edit drawer' },
+    ],
   },
   {
-    category: 'Portfolio',
-    title: 'Minimal Developer Portfolio',
-    prompt: 'Design a minimal developer portfolio website with selected projects and contact section',
+    id: 'node',
+    label: 'Node API',
+    icon: PiTerminalWindowDuotone,
+    placeholders: [
+      'Build an Express REST API for a todo list',
+      'Create a URL shortener service with stats',
+      'Make a webhook receiver that logs events',
+    ],
+    chips: [
+      { label: 'Todo REST API', prompt: 'Build a Node.js Express REST API for todos with CRUD routes and input validation' },
+      { label: 'URL shortener', prompt: 'Create a Node.js URL shortener API with redirect route and click statistics' },
+      { label: 'Webhook logger', prompt: 'Build a Node.js webhook receiver that validates JSON payloads and logs events' },
+    ],
   },
 ];
 
-const TRUSTED_COMPANIES = ['Linear', 'Vercel', 'Stripe', 'GitHub', 'Replicate', 'Primer'];
+/** Types and deletes placeholder phrases in a loop while the field is empty. */
+function useTypewriter(phrases, active) {
+  const [text, setText] = useState('');
 
-export default function Hero({ onPromptSubmit }) {
-  const [prompt, setPrompt] = useState('');
-  const textareaRef = useRef(null);
+  useEffect(() => {
+    if (!active) return undefined;
+    let phrase = 0;
+    let char = 0;
+    let deleting = false;
+    let timer;
 
-  const handleSubmit = (e) => {
-    e?.preventDefault();
-    onPromptSubmit(prompt.trim());
+    const tick = () => {
+      const current = phrases[phrase];
+      if (!deleting) {
+        char += 1;
+        setText(current.slice(0, char));
+        if (char === current.length) {
+          deleting = true;
+          timer = setTimeout(tick, 1800);
+          return;
+        }
+        timer = setTimeout(tick, 38);
+      } else {
+        char -= 1;
+        setText(current.slice(0, char));
+        if (char === 0) {
+          deleting = false;
+          phrase = (phrase + 1) % phrases.length;
+          timer = setTimeout(tick, 350);
+          return;
+        }
+        timer = setTimeout(tick, 18);
+      }
+    };
+
+    setText('');
+    timer = setTimeout(tick, 300);
+    return () => clearTimeout(timer);
+  }, [phrases, active]);
+
+  return text;
+}
+
+/** Browser speech-to-text (Chrome / Edge / Safari). Returns null when unsupported. */
+function useSpeechInput(onResult) {
+  const recRef = useRef(null);
+  const [listening, setListening] = useState(false);
+  const [supported] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition)
+  );
+
+  const toggle = () => {
+    if (!supported) return;
+    if (listening) {
+      recRef.current?.stop();
+      return;
+    }
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const rec = new Rec();
+    rec.lang = 'en-US';
+    rec.interimResults = false;
+    rec.onresult = (e) => onResult(e.results[0][0].transcript);
+    rec.onend = () => setListening(false);
+    rec.onerror = () => setListening(false);
+    recRef.current = rec;
+    setListening(true);
+    rec.start();
   };
 
-  const handleSelectExample = (examplePrompt) => {
-    setPrompt(examplePrompt);
-    textareaRef.current?.focus();
+  useEffect(() => () => recRef.current?.abort(), []);
+
+  return { supported, listening, toggle };
+}
+
+export default function Hero({ onPromptSubmit }) {
+  const [modeId, setModeId] = useState(MODES[0].id);
+  const [prompt, setPrompt] = useState('');
+  const [focused, setFocused] = useState(false);
+  const textareaRef = useRef(null);
+
+  const mode = MODES.find((m) => m.id === modeId);
+  const typed = useTypewriter(mode.placeholders, !prompt && !focused);
+  const speech = useSpeechInput((text) =>
+    setPrompt((prev) => (prev ? `${prev.trimEnd()} ${text}` : text))
+  );
+
+  const submit = (value) => {
+    const text = (value ?? prompt).trim();
+    if (!text) {
+      textareaRef.current?.focus();
+      return;
+    }
+    onPromptSubmit(text);
   };
 
   return (
-    <section className="relative pt-28 pb-16 px-6 indigo-sky-hero">
-      <div className="max-w-5xl mx-auto text-center">
-        {/* Glass Announcement Pill */}
+    <section id="top" className="sky-hero relative overflow-hidden">
+      <div className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-6 pt-[148px] sm:pt-[176px] pb-24 sm:pb-36 text-center">
+        {/* Announcement pill */}
         <a
-          href="#examples"
-          className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-medium text-white mb-7 backdrop-blur-md transition-colors"
+          href="#pricing"
+          className="group inline-flex items-center gap-3 mb-8 h-9 pl-1.5 pr-3.5 rounded-full bg-[#071138]/35 backdrop-blur-md ring-1 ring-inset ring-white/25 text-[13px] text-white/90 hover:bg-[#071138]/50 transition-colors"
         >
-          <span className="text-[#E0F2FE]">DevPilot 2.0 • AI Website Builder</span>
-          <span className="h-3 w-px bg-white/25" />
-          <span className="inline-flex items-center gap-0.5 font-semibold text-white">
-            Explore examples
-            <ChevronRight className="w-3.5 h-3.5" />
+          <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-white text-[12px] font-semibold text-[#16130F]">
+            <svg viewBox="0 0 30 20" className="w-4 h-[11px] rounded-[2px]" aria-hidden="true">
+              <rect width="30" height="20" fill="#fff" />
+              <rect width="30" height="6.67" fill="#FF9933" />
+              <rect y="13.33" width="30" height="6.67" fill="#138808" />
+              <circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" strokeWidth=".8" />
+            </svg>
+            Made in India
           </span>
+          <span className="hidden sm:inline">Free to start, priced in ₹ for builders</span>
+          <span className="sm:hidden">Free to start</span>
+          <PiArrowRightBold className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
         </a>
 
-        {/* Two-tone Vellum-style Headline */}
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] mb-5">
-          <span className="block text-white">Build Websites with</span>
-          <span className="block text-[#E0F2FE]/85">AI, Instantly.</span>
+        <h1 className="font-display text-white text-[38px] leading-[1.04] sm:text-[60px] lg:text-[76px] lg:leading-[1.02] [text-shadow:0_2px_24px_rgba(7,17,56,.35)]">
+          Build full-stack apps.
+          <br />
+          <span className="text-[#CFE2FF]">Just describe them.</span>
         </h1>
 
-        {/* Supporting Text */}
-        <p className="text-base sm:text-lg text-[#E0F2FE]/90 max-w-xl mx-auto mb-10 leading-relaxed font-normal">
-          Turn your ideas into fully functional websites using the power of AI.
+        <p className="mt-5 text-[16px] sm:text-[19px] leading-[1.5] text-white/90 max-w-[560px] mx-auto [text-shadow:0_1px_12px_rgba(7,17,56,.4)]">
+          DevPilot turns one prompt into a working React or Node project, with live code, a running preview and chat to refine it.
         </p>
 
-        {/* Elevated White Prompt Input Card */}
-        <form onSubmit={handleSubmit} className="max-w-2xl mx-auto text-left">
-          <div className="bg-[#FFFFFF] rounded-2xl p-4 sm:p-5 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] border border-[#E2E8F0] focus-within:border-[#4F46E5] transition-colors">
-            <label htmlFor="hero-prompt" className="sr-only">
-              Describe the website you want to build
-            </label>
-            <textarea
-              ref={textareaRef}
-              id="hero-prompt"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  handleSubmit();
-                }
-              }}
-              rows={3}
-              placeholder="What do you build, who is it for, and what should visitors do on your site?"
-              className="w-full bg-transparent text-[#0F172A] placeholder:text-[#64748B] resize-none focus:outline-none text-sm sm:text-base leading-relaxed"
-            />
-
-            <div className="mt-3 pt-2 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+        {/* Mode tabs */}
+        <div className="mt-8 sm:mt-10 max-w-[640px] mx-auto">
+          <div
+            role="tablist"
+            aria-label="What do you want to build?"
+            className="grid grid-cols-4 sm:flex sm:justify-center gap-1.5 mb-3"
+          >
+            {MODES.map((m) => {
+              const Icon = m.icon;
+              const active = m.id === modeId;
+              return (
                 <button
+                  key={m.id}
+                  role="tab"
                   type="button"
-                  onClick={() => handleSelectExample(EXAMPLE_PROMPTS[0].prompt)}
-                  aria-label="Insert sample prompt"
-                  title="Insert sample prompt"
-                  className="p-2 rounded-lg text-[#64748B] hover:text-[#1E40AF] hover:bg-[#E0F2FE] transition-colors cursor-pointer"
+                  aria-selected={active}
+                  onClick={() => setModeId(m.id)}
+                  className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 h-[54px] sm:h-9 px-1 sm:px-3.5 rounded-[10px] text-[12px] sm:text-[13.5px] font-medium transition-all cursor-pointer ${
+                    active
+                      ? 'bg-white text-[#16130F] shadow-[0_1px_3px_rgba(7,17,56,.25)]'
+                      : 'bg-white/12 text-white/90 hover:bg-white/20 backdrop-blur-md ring-1 ring-inset ring-white/20'
+                  }`}
                 >
-                  <Paperclip className="w-4 h-4" />
+                  <Icon className={`w-[18px] h-[18px] ${active ? 'text-[#0B2E9E]' : ''}`} />
+                  {m.label}
                 </button>
-                <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-[#E0F2FE] text-[#1E40AF] text-xs font-medium">
-                  Live Code + Preview
-                </span>
-              </div>
+              );
+            })}
+          </div>
 
-              <button
-                type="submit"
-                aria-label="Generate Website"
-                className="px-4 py-2 rounded-full bg-[#4F46E5] hover:bg-[#4338CA] text-white font-semibold text-xs sm:text-sm transition-colors inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
-              >
-                <span>Generate Website</span>
-                <ArrowUp className="w-4 h-4 stroke-[2.5]" />
-              </button>
+          {/* Prompt card */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
+            }}
+            className="prompt-card relative text-left"
+          >
+            <label htmlFor="hero-prompt" className="sr-only">
+              Describe the app you want to build
+            </label>
+            <div className="relative">
+              <textarea
+                ref={textareaRef}
+                id="hero-prompt"
+                rows={3}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    submit();
+                  }
+                }}
+                placeholder={focused ? mode.placeholders[0] : ''}
+                className="block w-full resize-none bg-transparent px-5 sm:px-6 pt-5 pb-1 text-[16px] sm:text-[17px] leading-[1.55] text-[#16130F] placeholder:text-[#16130F]/40 focus:outline-none min-h-[104px]"
+              />
+              {!prompt && !focused && (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-5 sm:left-6 top-5 right-5 sm:right-16 text-[16px] sm:text-[17px] leading-[1.55] text-[#16130F]/55 text-left"
+                >
+                  {typed}
+                  <span className="type-caret inline-block w-[2px] h-[1.1em] -mb-[3px] ml-0.5 bg-[#16130F]/50" />
+                </span>
+              )}
             </div>
-          </div>
-        </form>
 
-        {/* Trusted-by Row (sits over the light horizon bottom) */}
-        <div className="mt-14 pt-6 flex flex-col md:flex-row items-center justify-between gap-6 text-left">
-          <p className="text-xs font-medium text-[#64748B] max-w-[190px] leading-relaxed text-center md:text-left">
-            Trusted by builders and teams all over the world
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4">
-            {TRUSTED_COMPANIES.map((brand) => (
-              <span
-                key={brand}
-                className="text-sm sm:text-base font-bold tracking-tight text-[#64748B] hover:text-[#4F46E5] transition-colors cursor-default"
-              >
-                {brand}
+            <div className="flex items-center justify-between gap-3 px-4 pb-4 pt-1">
+              <span className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-[#F3F1EC] text-[12.5px] font-medium text-[#16130F]/70">
+                <SiGooglegemini className="w-3.5 h-3.5 text-[#4285F4]" />
+                Gemini 2.5 Flash
               </span>
-            ))}
-          </div>
-        </div>
 
-        {/* Example Prompt Cards */}
-        <div className="mt-12 text-left">
-          <div className="flex items-center justify-between mb-3 px-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#64748B]">
-              Try an example prompt
-            </span>
-            <a
-              href="#examples"
-              className="text-xs font-semibold text-[#4F46E5] hover:text-[#4338CA] transition-colors"
-            >
-              View all templates
-            </a>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {EXAMPLE_PROMPTS.map((item) => (
+              <div className="flex items-center gap-2">
+                {speech.supported && (
+                  <button
+                    type="button"
+                    onClick={speech.toggle}
+                    aria-label={speech.listening ? 'Stop voice input' : 'Start voice input'}
+                    aria-pressed={speech.listening}
+                    className={`grid place-items-center w-10 h-10 rounded-[11px] transition-colors cursor-pointer ${
+                      speech.listening
+                        ? 'bg-[#FFE9EA] text-[#E3202D]'
+                        : 'text-[#16130F]/55 hover:text-[#16130F] hover:bg-[#F3F1EC]'
+                    }`}
+                  >
+                    {speech.listening ? (
+                      <PiMicrophoneFill className="w-[19px] h-[19px] animate-pulse" />
+                    ) : (
+                      <PiMicrophone className="w-[19px] h-[19px]" />
+                    )}
+                  </button>
+                )}
+                <button type="submit" aria-label="Build it" className="btn-hot w-[42px] h-[42px]">
+                  <PiArrowRightBold className="w-[18px] h-[18px]" />
+                </button>
+              </div>
+            </div>
+          </form>
+
+          {/* Suggestion chips */}
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {mode.chips.map((chip) => (
               <button
-                key={item.title}
+                key={chip.label}
                 type="button"
-                onClick={() => handleSelectExample(item.prompt)}
-                className="group text-left p-4 rounded-2xl bg-[#FFFFFF] border border-[#E2E8F0] hover:border-[#818CF8] shadow-sm hover:shadow-md transition-all cursor-pointer flex flex-col justify-between gap-3"
+                className="prompt-chip shrink-0"
+                onClick={() => {
+                  setPrompt(chip.prompt);
+                  textareaRef.current?.focus();
+                }}
               >
-                <div>
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E0F2FE] text-[#1E40AF] text-xs font-medium mb-2.5">
-                    {item.category}
-                  </span>
-                  <h2 className="text-sm font-semibold text-[#0F172A] group-hover:text-[#4F46E5] transition-colors mb-1">
-                    {item.title}
-                  </h2>
-                  <p className="text-xs text-[#64748B] line-clamp-2 leading-relaxed">
-                    {item.prompt}
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4F46E5]">
-                  Use prompt
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                </span>
+                {chip.label}
               </button>
             ))}
           </div>
         </div>
       </div>
+
+      {/* Horizon fade into page */}
+      <div className="sky-hero-fade absolute inset-x-0 bottom-0 h-[38%] pointer-events-none" />
+
+      <div aria-hidden className="h-10 sm:h-14" />
     </section>
   );
 }

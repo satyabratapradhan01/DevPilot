@@ -34,7 +34,7 @@ export default function Dashboard() {
   const [user, setUser] = useState(null);
   const [avatarError, setAvatarError] = useState(false);
 
-  const { backendUrl, authUrl } = useContext(ApiContext);
+  const { authUrl } = useContext(ApiContext);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -59,55 +59,12 @@ export default function Dashboard() {
     navigate('/login', { replace: true });
   };
 
-  const handleBuild = async () => {
-    if (!prompt.trim()) return;
-
+  // The editor picks the template and streams the build itself, so open it right away.
+  const handleBuild = () => {
+    if (!prompt.trim() || loading) return;
     setLoading(true);
     setError('');
-
-    try {
-      // 1. Detect template type (react or node)
-      const templateRes = await axios.post(`${backendUrl}/template`, { prompt });
-      const { prompts, uiPrompts } = templateRes.data;
-
-      // 2. Build the messages array for the chat API
-      const messages = [
-        ...prompts.map((content) => ({
-          role: 'user',
-          content,
-        })),
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ];
-
-      // 3. Ask AI to generate the project
-      const chatRes = await axios.post(`${backendUrl}/chat`, { messages });
-
-      // 4. Navigate to Editor with all the data needed
-      navigate('/editor', {
-        state: {
-          prompt,
-          prompts,
-          uiPrompts,
-          chatResponse: chatRes.data.response,
-          llmMessages: [
-            ...messages,
-            { role: 'assistant', content: chatRes.data.response },
-          ],
-        },
-      });
-    } catch (err) {
-      console.error('Build error:', err);
-      setError(
-        err.response?.data?.message ||
-          err.message ||
-          'Something went wrong. Is the backend running?'
-      );
-    } finally {
-      setLoading(false);
-    }
+    navigate('/editor', { state: { prompt: prompt.trim() } });
   };
 
   const sidebarItems = [
