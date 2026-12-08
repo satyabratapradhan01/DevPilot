@@ -189,7 +189,7 @@ function PlanCard({ turn, isLast, onApprove }) {
         <PiCaretRightBold className={`ml-auto w-3 h-3 text-[#16130F]/40 transition-transform ${open ? 'rotate-90' : ''}`} />
       </button>
       {open && (
-        <div className="px-3.5 py-3 max-h-[340px] overflow-y-auto [scrollbar-width:thin]">
+        <div className="px-3.5 py-3 max-h-[340px] overflow-y-auto overflow-x-hidden scrollbar-hide">
           <Prose text={turn.plan.trim()} />
         </div>
       )}
@@ -418,7 +418,7 @@ export default function Transcript({ turns, knownFilesBefore, activePath, onOpen
           const el = e.currentTarget;
           stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-5 space-y-6 [scrollbar-width:thin]"
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 sm:px-5 py-5 space-y-6 scrollbar-hide"
       >
         {turns.length === 0 && emptyHint}
         {turns.map((turn, i) =>

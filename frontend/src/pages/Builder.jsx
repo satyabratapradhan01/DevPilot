@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'r
 import { useLocation, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { motion } from 'motion/react';
-import { ChevronLeft, Code2, Eye, MessageSquare, Square, TerminalSquare } from 'lucide-react';
+import { ChevronLeft, Code2, Eye, MessageSquare, PanelLeftClose, PanelLeftOpen, Square, TerminalSquare } from 'lucide-react';
 
 import { ApiContext } from '../context/ApiContext';
 import { useWebContainer } from '../hooks/useWebContainer';
@@ -75,6 +75,8 @@ export default function Builder() {
   const [follow, setFollow] = useState(true);
   const [view, setView] = useState('code');
   const [mobilePanel, setMobilePanel] = useState('chat');
+  const [showChat, setShowChat] = useState(true);
+  const [showExplorer, setShowExplorer] = useState(true);
   const [showTerminal, setShowTerminal] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -660,20 +662,47 @@ export default function Builder() {
         <section
           aria-label="DevPilot conversation"
           data-empty={turns.length === 0}
-          className={`${mobilePanel === 'chat' ? 'flex' : 'hidden'} lg:flex w-full lg:w-[410px] xl:w-[440px] shrink-0 flex-col min-h-0 rounded-[22px] overflow-hidden chat-cloud ring-1 ring-black/[0.07] shadow-[0_20px_50px_-30px_rgba(22,19,15,.35)]`}
+          className={`${mobilePanel === 'chat' ? 'flex' : 'hidden'} lg:flex ${
+            showChat ? 'w-full lg:w-[410px] xl:w-[440px]' : 'w-full lg:w-10'
+          } shrink-0 flex-col min-h-0 rounded-[22px] overflow-hidden chat-cloud ring-1 ring-black/[0.07] shadow-[0_20px_50px_-30px_rgba(22,19,15,.35)] transition-[width] duration-150`}
         >
-          <Transcript
-            turns={turns}
-            knownFilesBefore={knownBefore}
-            activePath={selected}
-            onOpenFile={(p) => openFile(p)}
-            onSend={send}
-            onStop={stop}
-            onRetry={retry}
-            onApprovePlan={approvePlan}
-            streaming={streaming}
-            emptyHint={emptyHint}
-          />
+          <div
+            className={`hidden lg:flex h-9 shrink-0 items-center ${
+              showChat ? 'justify-between px-3 border-b border-black/[0.05]' : 'justify-center px-1'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => setShowChat((s) => !s)}
+              aria-label={showChat ? 'Close chat panel' : 'Open chat panel'}
+              aria-expanded={showChat}
+              title={showChat ? 'Close chat' : 'Open chat'}
+              className="inline-flex items-center gap-1.5 px-1.5 py-1 rounded-md text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#16130F]/55 hover:text-[#16130F] hover:bg-black/[0.05] transition cursor-pointer"
+            >
+              {showChat ? (
+                <>
+                  <PanelLeftClose className="w-3.5 h-3.5 shrink-0" />
+                  <span>Chat</span>
+                </>
+              ) : (
+                <PanelLeftOpen className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+          </div>
+          <div className={`${showChat ? 'flex' : 'flex lg:hidden'} flex-1 min-h-0 flex-col`}>
+            <Transcript
+              turns={turns}
+              knownFilesBefore={knownBefore}
+              activePath={selected}
+              onOpenFile={(p) => openFile(p)}
+              onSend={send}
+              onStop={stop}
+              onRetry={retry}
+              onApprovePlan={approvePlan}
+              streaming={streaming}
+              emptyHint={emptyHint}
+            />
+          </div>
         </section>
 
         {/* Workspace */}
@@ -686,8 +715,20 @@ export default function Builder() {
           <div className="flex-1 min-h-0 flex">
             <div className={`${mobilePanel === 'code' ? 'flex' : 'hidden'} ${view === 'code' ? 'lg:flex' : 'lg:hidden'} flex-1 min-w-0 min-h-0 flex-col`}>
               <div className="flex-1 min-h-0 flex flex-col md:flex-row">
-                <div className="h-40 md:h-auto md:w-[230px] shrink-0 border-b md:border-b-0 md:border-r border-white/[0.06]">
-                  <Explorer files={files} selected={selected} writing={writing} changed={changed} onOpen={(p) => openFile(p)} />
+                <div
+                  className={`${
+                    showExplorer ? 'h-40 md:h-auto md:w-[230px]' : 'h-9 md:h-auto md:w-10'
+                  } shrink-0 border-b md:border-b-0 md:border-r border-white/[0.06] transition-[width,height] duration-150`}
+                >
+                  <Explorer
+                    files={files}
+                    selected={selected}
+                    writing={writing}
+                    changed={changed}
+                    onOpen={(p) => openFile(p)}
+                    open={showExplorer}
+                    onToggle={() => setShowExplorer((s) => !s)}
+                  />
                 </div>
                 <CodePane
                   files={files}

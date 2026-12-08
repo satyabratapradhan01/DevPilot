@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Editor from '@monaco-editor/react';
-import { AlertTriangle, Check, ExternalLink, Maximize2, Minimize2, Monitor, PencilLine, RotateCw, Smartphone, Tablet } from 'lucide-react';
+import { AlertTriangle, Check, ExternalLink, Maximize2, Minimize2, Monitor, PanelLeftClose, PanelLeftOpen, PencilLine, RotateCw, Smartphone, Tablet } from 'lucide-react';
 
 const CODE_FONT = 'Menlo, "SF Mono", Monaco, Consolas, "Liberation Mono", ui-monospace, monospace';
 
@@ -118,7 +118,7 @@ function TreeNode({ node, depth, selected, writing, changed, onOpen, collapsed, 
   );
 }
 
-export function Explorer({ files, selected, writing, changed, onOpen }) {
+export function Explorer({ files, selected, writing, changed, onOpen, open = true, onToggle }) {
   const tree = useMemo(() => buildTree(Object.keys(files)), [files]);
   const [collapsed, setCollapsed] = useState(() => new Set(['node_modules']));
   const toggle = (p) =>
@@ -129,12 +129,46 @@ export function Explorer({ files, selected, writing, changed, onOpen }) {
       return n;
     });
   const count = Object.keys(files).length;
+
+  if (!open) {
+    return (
+      <div className="h-full flex md:flex-col items-center md:items-stretch bg-[#141518] text-[12px] font-code">
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label="Open file explorer"
+          aria-expanded={false}
+          title="Open Explorer"
+          className="h-9 w-full px-3 md:px-0 flex items-center md:justify-center gap-2 text-[10px] tracking-[0.14em] uppercase text-white/55 hover:text-white hover:bg-white/[0.06] border-b border-white/[0.06] transition cursor-pointer"
+        >
+          <PanelLeftOpen className="w-4 h-4 shrink-0" />
+          <span className="md:hidden">Explorer ({count} files)</span>
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="h-full flex flex-col bg-[#141518] text-[12px] font-code">
-      <div className="h-9 shrink-0 px-3 flex items-center justify-between text-[10px] tracking-[0.14em] uppercase text-white/35 border-b border-white/[0.06]">
-        Explorer <span className="tracking-normal normal-case text-white/30">{count} files</span>
+      <div className="h-9 shrink-0 px-2.5 flex items-center justify-between text-[10px] tracking-[0.14em] uppercase text-white/35 border-b border-white/[0.06]">
+        {onToggle ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="Close file explorer"
+            aria-expanded={true}
+            title="Close Explorer"
+            className="flex items-center gap-1.5 px-1.5 py-1 rounded text-white/55 hover:text-white hover:bg-white/[0.06] transition cursor-pointer uppercase tracking-[0.14em]"
+          >
+            <PanelLeftClose className="w-3.5 h-3.5 shrink-0" />
+            <span>Explorer</span>
+          </button>
+        ) : (
+          <span>Explorer</span>
+        )}
+        <span className="tracking-normal normal-case text-white/30">{count} files</span>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto py-1.5 [scrollbar-width:thin]">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-1.5 scrollbar-hide">
         {count === 0 ? (
           <p className="px-3 py-4 text-white/30 font-sans text-[12px] leading-relaxed">Files appear here as DevPilot writes them.</p>
         ) : (
@@ -189,7 +223,7 @@ export function CodePane({ files, openTabs, selected, writing, onOpen, onClose, 
   return (
     <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#1A1B1F]">
       <div className="h-10 shrink-0 flex items-stretch bg-[#141518] border-b border-white/[0.06]">
-        <div className="flex-1 min-w-0 flex items-stretch overflow-x-auto [scrollbar-width:none]">
+        <div className="flex-1 min-w-0 flex items-stretch overflow-x-auto scrollbar-hide">
         {openTabs.map((p) => {
           const { Icon, color } = iconFor(p);
           const active = p === selected;
@@ -305,7 +339,7 @@ export function Terminal({ logs, onClear, onClose }) {
           </button>
         </div>
       </div>
-      <div ref={ref} className="flex-1 min-h-0 overflow-y-auto px-3 py-2 font-code text-[11.5px] leading-[1.65] [scrollbar-width:thin]">
+      <div ref={ref} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 py-2 font-code text-[11.5px] leading-[1.65] scrollbar-hide">
         {logs.length === 0 ? (
           <span className="text-white/25">Commands run here once the files are written.</span>
         ) : (

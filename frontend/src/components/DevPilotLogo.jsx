@@ -1,10 +1,17 @@
+import { useId } from 'react';
+
 /**
- * DevPilot mark: a solid "D" with a red text cursor in its counter.
- * tone="dark" (default) is an ink tile; tone="light" is a white tile for dark backgrounds.
+ * DevPilot mark: modern two-piece Aero-D emblem pairing a swept C-hood wing
+ * with a forward coral-red pilot delta wedge aligned along a crisp vertical D spine.
+ * tone="dark" (default) uses an obsidian-cobalt squircle; tone="light" uses an ivory squircle.
  */
 export default function DevPilotLogo({ className = 'w-8 h-8', alt = 'DevPilot logo', tone = 'dark' }) {
-  const tile = tone === 'light' ? '#FFFFFF' : '#16130F';
-  const bowl = tone === 'light' ? '#16130F' : '#FFFFFF';
+  const uid = useId().replace(/:/g, '');
+  const isLight = tone === 'light';
+  const tileGrad = `dp-tile-${uid}`;
+  const hoodGrad = `dp-hood-${uid}`;
+  const wedgeGrad = `dp-wedge-${uid}`;
+
   return (
     <svg
       viewBox="0 0 32 32"
@@ -13,13 +20,66 @@ export default function DevPilotLogo({ className = 'w-8 h-8', alt = 'DevPilot lo
       aria-label={alt || undefined}
       aria-hidden={alt ? undefined : true}
     >
-      <rect width="32" height="32" rx="8" fill={tile} />
-      <path
-        fill={bowl}
-        fillRule="evenodd"
-        d="M7.5 7h8c5.3 0 9 3.8 9 9s-3.7 9-9 9h-8zM11.8 11v10h3.5c2.8 0 4.9-2.1 4.9-5s-2.1-5-4.9-5z"
+      <defs>
+        <linearGradient id={tileGrad} x1="2" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
+          {isLight ? (
+            <>
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#F1F3F9" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#1E1C1A" />
+              <stop offset="55%" stopColor="#141418" />
+              <stop offset="100%" stopColor="#0C1733" />
+            </>
+          )}
+        </linearGradient>
+
+        <linearGradient id={hoodGrad} x1="8" y1="7" x2="25" y2="25" gradientUnits="userSpaceOnUse">
+          {isLight ? (
+            <>
+              <stop offset="0%" stopColor="#16130F" />
+              <stop offset="100%" stopColor="#272C3D" />
+            </>
+          ) : (
+            <>
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="100%" stopColor="#E2E9F8" />
+            </>
+          )}
+        </linearGradient>
+
+        <linearGradient id={wedgeGrad} x1="8" y1="11" x2="19" y2="21" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FF6B4A" />
+          <stop offset="100%" stopColor="#F5333F" />
+        </linearGradient>
+      </defs>
+
+      {/* Squircle frame */}
+      <rect width="32" height="32" rx="8.5" fill={`url(#${tileGrad})`} />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="31"
+        height="31"
+        rx="8"
+        fill="none"
+        stroke={isLight ? '#16130F' : '#FFFFFF'}
+        strokeOpacity={isLight ? '0.1' : '0.13'}
       />
-      <rect x="13.6" y="13" width="2.2" height="6" rx=".6" fill="#F5333F" />
+
+      {/* Outer swept "D" hood */}
+      <path
+        fill={`url(#${hoodGrad})`}
+        d="M8 8.7C8 7.87 8.67 7.2 9.5 7.2h6.3c5.6 0 8.8 3.6 8.8 8.8s-3.2 8.8-8.8 8.8H9.5c-.83 0-1.5-.67-1.5-1.5v-.7l3.6-1.6h4.2c3.3 0 5-2 5-5s-1.7-5-5-5h-4.2L8 9.4v-.7Z"
+      />
+
+      {/* Inner forward pilot delta wedge */}
+      <path
+        fill={`url(#${wedgeGrad})`}
+        d="M8 11.98c0-.58.61-.95 1.13-.7l9.28 4.18c.46.21.46.87 0 1.08l-9.28 4.18c-.52.24-1.13-.13-1.13-.7.65-2.67.65-5.37 0-8.04Z"
+      />
     </svg>
   );
 }

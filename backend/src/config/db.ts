@@ -14,7 +14,7 @@ export function isDbReady(): boolean {
 export async function connectDB(): Promise<void> {
   const uri = process.env.MONGO_URI;
   if (!uri) {
-    console.error("✖ MONGO_URI is not set in backend/.env. Login and sign-up will not work.");
+    console.error("MONGO_URI is not set in backend/.env. Login and sign-up will not work.");
     return;
   }
 
@@ -27,12 +27,12 @@ export async function connectDB(): Promise<void> {
   const attempt = async (n: number): Promise<void> => {
     try {
       await mongoose.connect(uri, { serverSelectionTimeoutMS: 4000 });
-      console.log("✔ MongoDB connected");
+      console.log("MongoDB connected");
     } catch (err: any) {
       const host = uri.replace(/\/\/[^@]*@/, "//***@").split("?")[0];
       console.error(
-        `✖ MongoDB not reachable at ${host} (attempt ${n}): ${err?.message ?? err}\n` +
-          `  Start MongoDB (e.g. "docker start devpilot-mongo") – retrying in ${RETRY_MS / 1000}s…`,
+        `MongoDB not reachable at ${host} (attempt ${n}): ${err?.message ?? err}\n` +
+          ` Start MongoDB (e.g. "docker start devpilot-mongo") – retrying in ${RETRY_MS / 1000}s…`,
       );
       setTimeout(() => void attempt(n + 1), RETRY_MS);
     }

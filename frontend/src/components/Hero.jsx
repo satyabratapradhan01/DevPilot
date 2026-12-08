@@ -1,5 +1,45 @@
+import { motion } from 'motion/react';
 import { PiArrowRightBold } from 'react-icons/pi';
 import PromptComposer from './PromptComposer';
+
+function AnimatedLine({ text, startIndex = 0, className = '' }) {
+  const words = text.split(' ');
+  let cursor = startIndex;
+
+  return (
+    <span className={className} aria-hidden="true">
+      {words.map((word, wIdx) => {
+        const letters = word.split('');
+        const wordStart = cursor;
+        cursor += letters.length + 1;
+
+        return (
+          <span key={wIdx} className="inline-block whitespace-nowrap">
+            {letters.map((char, cIdx) => (
+              <motion.span
+                key={cIdx}
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.42,
+                  delay: (wordStart + cIdx) * 0.024,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="inline-block"
+              >
+                {char}
+              </motion.span>
+            ))}
+            {wIdx < words.length - 1 && <span>&nbsp;</span>}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
+const LINE_1 = 'Build full-stack apps.';
+const LINE_2 = 'Just describe them.';
 
 export default function Hero({ onPromptSubmit }) {
   return (
@@ -24,10 +64,13 @@ export default function Hero({ onPromptSubmit }) {
           <PiArrowRightBold className="w-3 h-3 transition-transform group-hover:translate-x-0.5" />
         </a>
 
-        <h1 className="font-display text-white text-[38px] leading-[1.04] sm:text-[60px] lg:text-[76px] lg:leading-[1.02] [text-shadow:0_2px_24px_rgba(7,17,56,.35)]">
-          Build full-stack apps.
+        <h1
+          aria-label={`${LINE_1} ${LINE_2}`}
+          className="font-display text-white text-[38px] leading-[1.04] sm:text-[60px] lg:text-[76px] lg:leading-[1.02] [text-shadow:0_2px_24px_rgba(7,17,56,.35)]"
+        >
+          <AnimatedLine text={LINE_1} startIndex={0} />
           <br />
-          <span className="text-[#CFE2FF]">Just describe them.</span>
+          <AnimatedLine text={LINE_2} startIndex={LINE_1.length + 1} className="text-[#CFE2FF]" />
         </h1>
 
         <p className="mt-5 text-[16px] sm:text-[19px] leading-[1.5] text-white/90 max-w-[560px] mx-auto [text-shadow:0_1px_12px_rgba(7,17,56,.4)]">
