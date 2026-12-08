@@ -246,7 +246,7 @@ export default function Builder() {
         const sent = history;
         lastRunRef.current = { getHistory: () => sent, opts };
 
-        const res = await fetch(`${backendUrl}/chat/stream`, {
+        const res = await fetch(`${backendUrl}/api/chat/stream`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -337,7 +337,7 @@ export default function Builder() {
         let uiPrompts = preset?.uiPrompts;
         if (!prompts) {
           patchTurn(id, { notice: 'Picking the right stack…' });
-          const res = await axios.post(`${backendUrl}/template`, { prompt: draft.text });
+          const res = await axios.post(`${backendUrl}/api/template`, { prompt: draft.text });
           ({ prompts, uiPrompts } = res.data);
           patchTurn(id, { notice: undefined });
         }

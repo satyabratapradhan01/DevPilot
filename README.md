@@ -30,7 +30,7 @@
 
 **DevPilot** is a full-stack AI-powered application builder inspired by [Bolt.new](https://bolt.new). Describe what you want to build in plain English, and DevPilot:
 
-1. **Classifies** your prompt — React frontend or Node.js backend (`POST /template`).
+1. **Classifies** your prompt — React frontend or Node.js backend (`POST /api/template`).
 2. **Generates** a complete, multi-file project using Google Gemini 2.5 Flash (with automatic continuation on long outputs and Groq fallback).
 3. **Mounts** the generated files into a **live WebContainer** (in-browser Node.js runtime) and executes generated shell steps automatically.
 4. **Previews** the running app directly inside the browser alongside an editable **Monaco Code Editor**.
@@ -85,8 +85,8 @@ DevPilot runs as **two unified services** — a React + Vite frontend (`5173`) a
 ### Data Flow
 
 1. User authenticates via **Google OAuth**, **GitHub OAuth**, or **Gmail OTP** (issued a 7-day JWT).
-2. User enters a prompt in **Dashboard** (`POST /template` classifies `react` or `node`).
-3. Frontend calls `POST /chat` with structured conversation turns; backend returns `<boltArtifact>` XML.
+2. User enters a prompt in **Dashboard** (`POST /api/template` classifies `react` or `node`).
+3. Frontend calls `POST /api/chat` with structured conversation turns; backend returns `<boltArtifact>` XML.
 4. Frontend parses XML (`parseXml.js`), mounts files into **WebContainer**, runs shell steps, and displays the live **Preview** + editable **Monaco Editor**.
 
 ---
@@ -170,12 +170,12 @@ DevPilot2/
         │   ├── otpService.ts               # Generate, hash, email & verify 6-digit OTPs
         │   └── tokenService.ts             # Sign/verify 7d auth JWT & 15m registration JWT
         ├── controllers/
-        │   ├── templateController.ts       # POST /template
-        │   ├── chatController.ts           # POST /chat
+        │   ├── templateController.ts       # POST /api/template
+        │   ├── chatController.ts           # POST /api/chat
         │   ├── authController.ts           # Gmail OTP signup/login & /me handlers
         │   └── oauthController.ts          # Google & GitHub OAuth 2.0 handlers
         ├── Router/
-        │   ├── aiRoutes.ts                 # /template, /chat
+        │   ├── aiRoutes.ts                 # /api/template, /api/chat, /api/chat/stream
         │   └── authRoutes.ts               # /api/auth/* routes
         └── defaults/
             ├── react.ts                    # React + Vite + Tailwind starter template
@@ -254,8 +254,9 @@ Open **http://localhost:5173** in Chrome or Edge (recommended for WebContainers)
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/template` | Classifies prompt (`react` or `node`) and returns base template prompts |
-| `POST` | `/chat` | Accepts `{ messages }` and returns generated `<boltArtifact>` XML |
+| `POST` | `/api/template` | Classifies prompt (`react` or `node`) and returns base template prompts |
+| `POST` | `/api/chat` | Accepts `{ messages }` and returns generated `<boltArtifact>` XML |
+| `POST` | `/api/chat/stream` | Streams Server-Sent Events (`StreamEvent`) during code generation |
 
 ### Auth Endpoints (`/api/auth`)
 

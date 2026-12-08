@@ -20,29 +20,24 @@ void verifyMailer();
 
 // FRONTEND_URL may hold several comma-separated origins. Any localhost port is
 // allowed outside production so Vite falling back to another port still works.
-const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
-  .split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
-const isDev = process.env.NODE_ENV !== "production";
+// const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
+//   .split(",")
+//   .map((o) => o.trim())
+//   .filter(Boolean);
+// const isDev = process.env.NODE_ENV !== "production";
 
-app.use(
-  cors({
-    origin(origin, cb) {
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      if (isDev && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin)) return cb(null, true);
-      return cb(new Error(`Origin ${origin} is not allowed by CORS`));
-    },
-    credentials: true,
-  }),
-);
+app.use(cors());
 app.use(cookieParser());
 // Razorpay signs the exact bytes it sends, so the webhook reads the raw body.
 app.post("/api/billing/webhook", express.raw({ type: "application/json" }), requireDb, webhook);
 // Image attachments travel as base64 inside generation requests.
 app.use(express.json({ limit: "30mb" }));
 
-app.use("/", aiRouter);
+app.get("/", (req, res) => {
+  res.send("Api Working...");
+})
+
+app.use("/api", aiRouter);
 app.use("/api/auth", requireDb, authRouter);
 app.use("/api/billing", requireDb, billingRouter);
 app.use("/api/uploads", uploadRouter);
