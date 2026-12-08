@@ -151,7 +151,7 @@ export default function FinalCTA({ onGetStarted }) {
                 whileHover={reduce ? undefined : { scale: 1.08, rotate: -3 }}
                 className="app-tile relative w-full h-full rounded-[24px] grid place-items-center cursor-default"
               >
-                <DevPilotLogo className="w-[62%] h-[62%]" alt="" />
+                <DevPilotLogo variant="mark" className="w-[58%] h-[58%]" alt="" />
               </motion.div>
 
               <motion.div

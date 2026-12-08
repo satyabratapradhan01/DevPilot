@@ -398,9 +398,8 @@ function CodeView({ t, selected, onSelect }) {
                     key={f}
                     type="button"
                     onClick={() => onSelect(f)}
-                    className={`flex items-center gap-1.5 pl-3 pr-3 text-[12px] shrink-0 border-r border-white/[0.04] cursor-pointer ${
-                      on ? 'bg-[#1A1B1F] text-white/90 shadow-[inset_0_2px_0_#F5333F]' : 'text-white/40 hover:text-white/70'
-                    }`}
+                    className={`flex items-center gap-1.5 pl-3 pr-3 text-[12px] shrink-0 border-r border-white/[0.04] cursor-pointer ${on ? 'bg-[#1A1B1F] text-white/90 shadow-[inset_0_2px_0_#F5333F]' : 'text-white/40 hover:text-white/70'
+                      }`}
                   >
                     <Icon className="w-3.5 h-3.5 text-[#82AAFF]" /> {f}
                     {on && writing && <span className="w-1.5 h-1.5 rounded-full bg-[#E8A200] animate-pulse" />}
@@ -492,70 +491,70 @@ function AppPreview() {
       className="h-full bg-[#FBFAF7] p-5 sm:p-7 overflow-y-auto [scrollbar-width:none]"
     >
       <div className="max-w-[560px] mx-auto">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <div className="text-[11px] text-[#16130F]/50">Today</div>
-          <div className="font-display text-[22px] leading-tight text-[#16130F]">My habits</div>
-        </div>
-        <motion.span
-          key={streak}
-          initial={{ scale: 0.9 }}
-          animate={{ scale: 1 }}
-          className="rounded-full bg-[#FFF1E6] px-2.5 py-1 text-[12px] font-semibold text-[#E8590C] tabular-nums whitespace-nowrap"
-        >
-          {streak}-day streak
-        </motion.span>
-      </div>
-
-      <div className="mt-4 flex items-end gap-2 h-24">
-        {WEEK.map((h, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => setDay(i)}
-            aria-label={`Show ${'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i]}`}
-            className="group flex-1 h-full flex flex-col justify-end items-center gap-1.5"
-          >
-            <motion.span
-              initial={{ height: 0 }}
-              animate={{ height: Math.round(h * 0.68) }}
-              transition={{ delay: 0.15 + i * 0.05, type: 'spring', stiffness: 180, damping: 20 }}
-              className={`w-full rounded-md transition-colors ${i === day ? 'bg-[#E8590C]' : 'bg-[#E8590C]/20 group-hover:bg-[#E8590C]/40'}`}
-            />
-            <span className={`text-[9.5px] ${i === day ? 'text-[#16130F] font-semibold' : 'text-[#16130F]/40'}`}>{'MTWTFSS'[i]}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        {[
-          ['Completed', `${Math.round(WEEK[day] / 10) * 10}%`],
-          ['Today', `${doneCount}/${todos.length}`],
-          ['Best', '21'],
-        ].map(([k, v]) => (
-          <div key={k} className="rounded-lg bg-[#F7F6F2] px-2.5 py-2">
-            <div className="text-[10px] text-[#16130F]/45 truncate">{k}</div>
-            <div className="text-[15px] font-semibold text-[#16130F] tabular-nums">{v}</div>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] text-[#16130F]/50">Today</div>
+            <div className="font-display text-[22px] leading-tight text-[#16130F]">My habits</div>
           </div>
-        ))}
-      </div>
+          <motion.span
+            key={streak}
+            initial={{ scale: 0.9 }}
+            animate={{ scale: 1 }}
+            className="rounded-full bg-[#FFF1E6] px-2.5 py-1 text-[12px] font-semibold text-[#E8590C] tabular-nums whitespace-nowrap"
+          >
+            {streak}-day streak
+          </motion.span>
+        </div>
 
-      <ul className="mt-3 space-y-1.5">
-        {todos.map((todo, idx) => (
-          <li key={todo.label}>
+        <div className="mt-4 flex items-end gap-2 h-24">
+          {WEEK.map((h, i) => (
             <button
+              key={i}
               type="button"
-              onClick={() => setTodos((list) => list.map((x, j) => (j === idx ? { ...x, done: !x.done } : x)))}
-              className="w-full flex items-center gap-2.5 rounded-lg ring-1 ring-black/[0.06] px-3 py-2 text-left text-[12.5px] text-[#16130F]/80 hover:bg-[#FBFAF7] transition-colors"
+              onClick={() => setDay(i)}
+              aria-label={`Show ${'Mon Tue Wed Thu Fri Sat Sun'.split(' ')[i]}`}
+              className="group flex-1 h-full flex flex-col justify-end items-center gap-1.5"
             >
-              <span className={`grid place-items-center w-4 h-4 rounded-[5px] transition-colors ${todo.done ? 'bg-[#E8590C] text-white' : 'ring-1 ring-black/20'}`}>
-                {todo.done && <PiCheckBold className="w-2.5 h-2.5" />}
-              </span>
-              <span className={todo.done ? 'line-through text-[#16130F]/40' : ''}>{todo.label}</span>
+              <motion.span
+                initial={{ height: 0 }}
+                animate={{ height: Math.round(h * 0.68) }}
+                transition={{ delay: 0.15 + i * 0.05, type: 'spring', stiffness: 180, damping: 20 }}
+                className={`w-full rounded-md transition-colors ${i === day ? 'bg-[#E8590C]' : 'bg-[#E8590C]/20 group-hover:bg-[#E8590C]/40'}`}
+              />
+              <span className={`text-[9.5px] ${i === day ? 'text-[#16130F] font-semibold' : 'text-[#16130F]/40'}`}>{'MTWTFSS'[i]}</span>
             </button>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {[
+            ['Completed', `${Math.round(WEEK[day] / 10) * 10}%`],
+            ['Today', `${doneCount}/${todos.length}`],
+            ['Best', '21'],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-lg bg-[#F7F6F2] px-2.5 py-2">
+              <div className="text-[10px] text-[#16130F]/45 truncate">{k}</div>
+              <div className="text-[15px] font-semibold text-[#16130F] tabular-nums">{v}</div>
+            </div>
+          ))}
+        </div>
+
+        <ul className="mt-3 space-y-1.5">
+          {todos.map((todo, idx) => (
+            <li key={todo.label}>
+              <button
+                type="button"
+                onClick={() => setTodos((list) => list.map((x, j) => (j === idx ? { ...x, done: !x.done } : x)))}
+                className="w-full flex items-center gap-2.5 rounded-lg ring-1 ring-black/[0.06] px-3 py-2 text-left text-[12.5px] text-[#16130F]/80 hover:bg-[#FBFAF7] transition-colors"
+              >
+                <span className={`grid place-items-center w-4 h-4 rounded-[5px] transition-colors ${todo.done ? 'bg-[#E8590C] text-white' : 'ring-1 ring-black/20'}`}>
+                  {todo.done && <PiCheckBold className="w-2.5 h-2.5" />}
+                </span>
+                <span className={todo.done ? 'line-through text-[#16130F]/40' : ''}>{todo.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
     </motion.div>
   );
@@ -738,7 +737,7 @@ export function Harness({ onPromptSubmit, wide = false }) {
             </span>
           </div>
 
-          <div role="tablist" aria-label="Workspace view" className="hidden lg:flex mx-auto items-center gap-0.5 p-1 rounded-full bg-white/70 backdrop-blur-md ring-1 ring-black/[0.06] shadow-[0_6px_20px_-10px_rgba(7,17,56,.35)]">
+          <div role="tablist" aria-label="Workspace view" className="hidden lg:flex mx-auto lg:-translate-x-8 xl:-translate-x-10 items-center gap-0.5 p-1 rounded-full bg-white/70 backdrop-blur-md ring-1 ring-black/[0.06] shadow-[0_6px_20px_-10px_rgba(7,17,56,.35)]">
             {VIEWS.map((v) => {
               const Icon = v.icon;
               const on = view === v.id;
@@ -810,9 +809,8 @@ export function Harness({ onPromptSubmit, wide = false }) {
 
           <main
             aria-label="Code and preview"
-            className={`${mobilePanel === 'chat' ? 'hidden' : 'flex'} lg:flex flex-1 min-w-0 min-h-0 flex-col rounded-[18px] overflow-hidden ring-1 shadow-[0_24px_60px_-32px_rgba(22,19,15,.45)] ${
-              view === 'code' ? 'bg-[#16171B] ring-black/40' : 'bg-white ring-black/[0.07]'
-            }`}
+            className={`${mobilePanel === 'chat' ? 'hidden' : 'flex'} lg:flex flex-1 min-w-0 min-h-0 flex-col rounded-[18px] overflow-hidden ring-1 shadow-[0_24px_60px_-32px_rgba(22,19,15,.45)] ${view === 'code' ? 'bg-[#16171B] ring-black/40' : 'bg-white ring-black/[0.07]'
+              }`}
           >
             {view === 'code' ? <CodeView t={t} selected={selected} onSelect={openFile} /> : <PreviewView t={t} />}
           </main>

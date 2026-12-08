@@ -514,13 +514,13 @@ export default function Builder() {
       ? { tone: 'amber', label: `Writing ${writing.split('/').pop()}` }
       : { tone: 'amber', label: 'Thinking' }
     : {
-        idle: { tone: 'grey', label: Object.keys(committed).length ? 'Waiting for runtime' : 'Ready' },
-        mounting: { tone: 'amber', label: 'Writing files' },
-        installing: { tone: 'amber', label: 'Installing packages' },
-        starting: { tone: 'amber', label: 'Starting server' },
-        ready: { tone: 'green', label: 'Running' },
-        error: { tone: 'red', label: 'Needs a fix' },
-      }[runtime.phase];
+      idle: { tone: 'grey', label: Object.keys(committed).length ? 'Waiting for runtime' : 'Ready' },
+      mounting: { tone: 'amber', label: 'Writing files' },
+      installing: { tone: 'amber', label: 'Installing packages' },
+      starting: { tone: 'amber', label: 'Starting server' },
+      ready: { tone: 'green', label: 'Running' },
+      error: { tone: 'red', label: 'Needs a fix' },
+    }[runtime.phase];
 
   const toneCls = {
     amber: 'text-[#9A6B00] bg-[#FFF6DB]',
@@ -602,7 +602,7 @@ export default function Builder() {
           </span>
         </div>
 
-        <div role="tablist" aria-label="Workspace view" className="hidden lg:flex mx-auto items-center gap-0.5 p-1 rounded-full bg-white/70 backdrop-blur-md ring-1 ring-black/[0.06] shadow-[0_6px_20px_-10px_rgba(7,17,56,.35)]">
+        <div role="tablist" aria-label="Workspace view" className="hidden lg:flex mx-auto lg:-translate-x-8 xl:-translate-x-10 items-center gap-0.5 p-1 rounded-full bg-white/70 backdrop-blur-md ring-1 ring-black/[0.06] shadow-[0_6px_20px_-10px_rgba(7,17,56,.35)]">
           {VIEWS.map((v) => {
             const Icon = v.icon;
             const on = view === v.id;
@@ -640,7 +640,7 @@ export default function Builder() {
       {/* Mobile panel switcher */}
       <div className="lg:hidden shrink-0 px-3 pb-2">
         <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-white/75 backdrop-blur ring-1 ring-black/[0.06]">
-          {[{ id: 'chat', label: 'Chat', icon: MessageSquare }, ...VIEWS.slice().reverse()].map((p) => {
+          {[{ id: 'chat', label: 'Chat', icon: MessageSquare }, ...VIEWS].map((p) => {
             const Icon = p.icon;
             const on = mobilePanel === p.id;
             return (
@@ -662,14 +662,12 @@ export default function Builder() {
         <section
           aria-label="DevPilot conversation"
           data-empty={turns.length === 0}
-          className={`${mobilePanel === 'chat' ? 'flex' : 'hidden'} lg:flex ${
-            showChat ? 'w-full lg:w-[410px] xl:w-[440px]' : 'w-full lg:w-10'
-          } shrink-0 flex-col min-h-0 rounded-[22px] overflow-hidden chat-cloud ring-1 ring-black/[0.07] shadow-[0_20px_50px_-30px_rgba(22,19,15,.35)] transition-[width] duration-150`}
+          className={`${mobilePanel === 'chat' ? 'flex' : 'hidden'} lg:flex ${showChat ? 'w-full lg:w-[410px] xl:w-[440px]' : 'w-full lg:w-10'
+            } shrink-0 flex-col min-h-0 rounded-[22px] overflow-hidden chat-cloud ring-1 ring-black/[0.07] shadow-[0_20px_50px_-30px_rgba(22,19,15,.35)] transition-[width] duration-150`}
         >
           <div
-            className={`hidden lg:flex h-9 shrink-0 items-center ${
-              showChat ? 'justify-between px-3 border-b border-black/[0.05]' : 'justify-center px-1'
-            }`}
+            className={`hidden lg:flex h-9 shrink-0 items-center ${showChat ? 'justify-between px-3 border-b border-black/[0.05]' : 'justify-center px-1'
+              }`}
           >
             <button
               type="button"
@@ -708,17 +706,15 @@ export default function Builder() {
         {/* Workspace */}
         <main
           aria-label="Code and preview"
-          className={`${fullscreen ? 'fixed inset-2 z-50 !flex' : `${mobilePanel === 'chat' ? 'hidden' : 'flex'} lg:flex`} flex-1 min-w-0 min-h-0 flex-col rounded-[22px] overflow-hidden ring-1 shadow-[0_24px_60px_-32px_rgba(22,19,15,.45)] ${
-            (mobilePanel === 'code' || (view === 'code' && mobilePanel !== 'preview')) ? 'bg-[#16171B] ring-black/40' : 'bg-white ring-black/[0.07]'
-          }`}
+          className={`${fullscreen ? 'fixed inset-2 z-50 !flex' : `${mobilePanel === 'chat' ? 'hidden' : 'flex'} lg:flex`} flex-1 min-w-0 min-h-0 flex-col rounded-[22px] overflow-hidden ring-1 shadow-[0_24px_60px_-32px_rgba(22,19,15,.45)] ${(mobilePanel === 'code' || (view === 'code' && mobilePanel !== 'preview')) ? 'bg-[#16171B] ring-black/40' : 'bg-white ring-black/[0.07]'
+            }`}
         >
           <div className="flex-1 min-h-0 flex">
             <div className={`${mobilePanel === 'code' ? 'flex' : 'hidden'} ${view === 'code' ? 'lg:flex' : 'lg:hidden'} flex-1 min-w-0 min-h-0 flex-col`}>
               <div className="flex-1 min-h-0 flex flex-col md:flex-row">
                 <div
-                  className={`${
-                    showExplorer ? 'h-40 md:h-auto md:w-[230px]' : 'h-9 md:h-auto md:w-10'
-                  } shrink-0 border-b md:border-b-0 md:border-r border-white/[0.06] transition-[width,height] duration-150`}
+                  className={`${showExplorer ? 'h-40 md:h-auto md:w-[230px]' : 'h-9 md:h-auto md:w-10'
+                    } shrink-0 border-b md:border-b-0 md:border-r border-white/[0.06] transition-[width,height] duration-150`}
                 >
                   <Explorer
                     files={files}
