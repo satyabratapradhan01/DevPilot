@@ -76,6 +76,12 @@ function parseActions(body, segments, artifactClosed) {
 function cleanText(t) {
   return t
     .replace(/<\/?bolt\w*[^>]*>/g, '')
+    .replace(/<\/?(b|strong)>/gi, '**')
+    .replace(/<\/?code>/gi, '`')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(p|em|i|ul|ol|div|span)>/gi, '\n')
+    .replace(/<li>/gi, '\n- ')
+    .replace(/<\/li>/gi, '')
     .replace(/^\s*```[\w-]*\s*$/gm, '')
     .replace(/\n{3,}/g, '\n\n');
 }

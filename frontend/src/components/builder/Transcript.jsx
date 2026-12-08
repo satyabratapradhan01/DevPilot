@@ -78,7 +78,12 @@ function ToolRow({ action, existed, onOpen, turnDone, active }) {
   } else {
     name = 'Bash';
     arg = action.content.split('\n')[0] || 'command';
-    result = running ? 'receiving…' : turnDone ? 'sent to the terminal' : 'queued until files are written';
+    const cmd = action.content.trim();
+    if (running) result = 'receiving…';
+    else if (!turnDone) result = 'queued until files are written';
+    else if (/^npm\s+run\s+(build|lint|test)\b/.test(cmd)) result = 'skipped: the live preview does not need a build';
+    else if (/(^|&&\s*)(npm\s+(run\s+)?(dev|start)|npx\s+vite|vite)\b/.test(cmd) && !/install/.test(cmd)) result = 'handled by the dev server';
+    else result = 'ran in the terminal';
   }
 
   const body = (
