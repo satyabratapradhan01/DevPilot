@@ -103,9 +103,8 @@ function TreeNode({ node, depth, selected, writing, changed, onOpen, collapsed, 
       type="button"
       onClick={() => onOpen(node.path)}
       style={{ paddingLeft: 22 + depth * 12 }}
-      className={`w-full flex items-center gap-1.5 h-[26px] pr-2 text-left transition-colors ${
-        isSel ? 'bg-white/[0.09] text-white' : 'text-white/60 hover:bg-white/[0.04] hover:text-white/85'
-      }`}
+      className={`w-full flex items-center gap-1.5 h-[26px] pr-2 text-left transition-colors ${isSel ? 'bg-white/[0.09] text-white' : 'text-white/60 hover:bg-white/[0.04] hover:text-white/85'
+        }`}
     >
       <Icon className={`w-3.5 h-3.5 shrink-0 ${color}`} />
       <span className="truncate">{node.name}</span>
@@ -224,32 +223,31 @@ export function CodePane({ files, openTabs, selected, writing, onOpen, onClose, 
     <div className="flex-1 min-w-0 min-h-0 flex flex-col bg-[#1A1B1F]">
       <div className="h-10 shrink-0 flex items-stretch bg-[#141518] border-b border-white/[0.06]">
         <div className="flex-1 min-w-0 flex items-stretch overflow-x-auto scrollbar-hide">
-        {openTabs.map((p) => {
-          const { Icon, color } = iconFor(p);
-          const active = p === selected;
-          return (
-            <div
-              key={p}
-              className={`group flex items-center gap-1.5 pl-3 pr-1.5 text-[12px] shrink-0 border-r border-white/[0.04] ${
-                active ? 'bg-[#1A1B1F] text-white/90 shadow-[inset_0_2px_0_#F5333F]' : 'text-white/40 hover:text-white/70'
-              }`}
-            >
-              <button type="button" onClick={() => onOpen(p)} className="flex items-center gap-1.5 h-full" title={p}>
-                <Icon className={`w-3.5 h-3.5 ${color}`} />
-                {p.split('/').pop()}
-                {p === writing && <span className="w-1.5 h-1.5 rounded-full bg-[#E8A200] animate-pulse" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => onClose(p)}
-                aria-label={`Close ${p}`}
-                className={`grid place-items-center w-5 h-5 rounded hover:bg-white/10 ${active ? 'opacity-70' : 'opacity-0 group-hover:opacity-70'}`}
+          {openTabs.map((p) => {
+            const { Icon, color } = iconFor(p);
+            const active = p === selected;
+            return (
+              <div
+                key={p}
+                className={`group flex items-center gap-1.5 pl-3 pr-1.5 text-[12px] shrink-0 border-r border-white/[0.04] ${active ? 'bg-[#1A1B1F] text-white/90 shadow-[inset_0_2px_0_#F5333F]' : 'text-white/40 hover:text-white/70'
+                  }`}
               >
-                <PiXBold className="w-2.5 h-2.5" />
-              </button>
-            </div>
-          );
-        })}
+                <button type="button" onClick={() => onOpen(p)} className="flex items-center gap-1.5 h-full" title={p}>
+                  <Icon className={`w-3.5 h-3.5 ${color}`} />
+                  {p.split('/').pop()}
+                  {p === writing && <span className="w-1.5 h-1.5 rounded-full bg-[#E8A200] animate-pulse" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onClose(p)}
+                  aria-label={`Close ${p}`}
+                  className={`grid place-items-center w-5 h-5 rounded hover:bg-white/10 ${active ? 'opacity-70' : 'opacity-0 group-hover:opacity-70'}`}
+                >
+                  <PiXBold className="w-2.5 h-2.5" />
+                </button>
+              </div>
+            );
+          })}
         </div>
         <div className="flex items-center pr-1.5 pl-1">
           <FullscreenToggle on={fullscreen} onToggle={onToggleFullscreen} dark />
@@ -346,9 +344,8 @@ export function Terminal({ logs, onClear, onClose }) {
           logs.map((l) => (
             <div
               key={l.id}
-              className={`whitespace-pre-wrap break-all ${
-                l.kind === 'cmd' ? 'text-white mt-1' : l.kind === 'err' ? 'text-[#FF8A8A]' : /ready in|Local:|➜/.test(l.text) ? 'text-[#7FD8A6]' : 'text-white/55'
-              }`}
+              className={`whitespace-pre-wrap break-all ${l.kind === 'cmd' ? 'text-white mt-1' : l.kind === 'err' ? 'text-[#FF8A8A]' : /ready in|Local:|➜/.test(l.text) ? 'text-[#7FD8A6]' : 'text-white/55'
+                }`}
             >
               {l.kind === 'cmd' ? <><span className="text-[#F5333F]">❯</span> {l.text.slice(2)}</> : l.text}
             </div>

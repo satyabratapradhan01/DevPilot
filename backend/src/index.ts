@@ -16,7 +16,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 void connectDB();
-void verifyMailer();
+if (!process.env.VERCEL) void verifyMailer();
 
 // FRONTEND_URL may hold several comma-separated origins. Any localhost port is
 // allowed outside production so Vite falling back to another port still works.
@@ -33,9 +33,12 @@ app.post("/api/billing/webhook", express.raw({ type: "application/json" }), requ
 // Image attachments travel as base64 inside generation requests.
 app.use(express.json({ limit: "30mb" }));
 
-app.get("/", (req, res) => {
+app.get("/", (_req, res) => {
   res.send("Api Working...");
-})
+});
+app.get(["/favicon.ico", "/favicon.png"], (_req, res) => {
+  res.status(204).end();
+});
 
 app.use("/api", aiRouter);
 app.use("/api/auth", requireDb, authRouter);
@@ -49,6 +52,10 @@ process.on("unhandledRejection", (reason) => {
   console.error("Unhandled promise rejection:", reason);
 });
 
-app.listen(PORT, () => {
-  console.log(`DevPilot Server running on http://localhost:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`DevPilot Server running on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
