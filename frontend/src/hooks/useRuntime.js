@@ -20,6 +20,12 @@ export const CAPTURE_PATH = '__devpilot/capture.js';
 const CAPTURE_TAG = `<script src="/${CAPTURE_PATH}" data-devpilot></script>`;
 const CAPTURE_SCRIPT = `${captureLib}
 ;(function () {
+  if (window.self !== window.top && !document.querySelector('style[data-devpilot-scrollbar]')) {
+    var st = document.createElement('style');
+    st.setAttribute('data-devpilot-scrollbar', '');
+    st.textContent = 'html,body,*{scrollbar-width:none;-ms-overflow-style:none}html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none}';
+    (document.head || document.documentElement).appendChild(st);
+  }
   window.addEventListener('message', async function (e) {
     if (!e.data || e.data.type !== 'devpilot:capture') return;
     var reply = function (msg) { e.source && e.source.postMessage(Object.assign({ type: 'devpilot:capture:result', id: e.data.id }, msg), '*'); };

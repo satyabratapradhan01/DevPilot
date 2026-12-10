@@ -18,14 +18,6 @@ const PORT = process.env.PORT || 3000;
 void connectDB();
 if (!process.env.VERCEL) void verifyMailer();
 
-// FRONTEND_URL may hold several comma-separated origins. Any localhost port is
-// allowed outside production so Vite falling back to another port still works.
-// const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:5173")
-//   .split(",")
-//   .map((o) => o.trim())
-//   .filter(Boolean);
-// const isDev = process.env.NODE_ENV !== "production";
-
 app.use(cors());
 app.use(cookieParser());
 // Razorpay signs the exact bytes it sends, so the webhook reads the raw body.
@@ -35,9 +27,6 @@ app.use(express.json({ limit: "30mb" }));
 
 app.get("/", (_req, res) => {
   res.send("Api Working...");
-});
-app.get(["/favicon.ico", "/favicon.png"], (_req, res) => {
-  res.status(204).end();
 });
 
 app.use("/api", aiRouter);
@@ -52,10 +41,10 @@ process.on("unhandledRejection", (reason) => {
   console.error("Unhandled promise rejection:", reason);
 });
 
-if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
-    console.log(`DevPilot Server running on http://localhost:${PORT}`);
-  });
-}
+
+app.listen(PORT, () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+});
+
 
 export default app;

@@ -452,7 +452,7 @@ export function PreviewPane({ phase, url, error, generating, lastLog, fullscreen
         <FullscreenToggle on={fullscreen} onToggle={onToggleFullscreen} />
       </div>
 
-      <div className={`flex-1 min-h-0 overflow-auto ${frameWidth ? 'preview-stage p-4 sm:p-6' : ''}`}>
+      <div className={`flex-1 min-h-0 overflow-auto scrollbar-hide ${frameWidth ? 'preview-stage p-4 sm:p-6' : ''}`}>
         {live ? (
           <div className="h-full mx-auto transition-[max-width] duration-300 ease-out" style={{ maxWidth: frameWidth ?? '100%' }}>
             <iframe
